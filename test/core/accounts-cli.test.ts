@@ -49,7 +49,7 @@ describe('flarealoy account', () => {
     expect(await cli('account', 'add', B, '--label', 'x', '--plan', 'free', '--token-env', 'bad-name')).toEqual({ code: 2, out: '', err: 'not an environment variable name: bad-name' });
     expect(await cli('account', 'add', B, '--label', ' ', '--plan', 'free')).toEqual({ code: 2, out: '', err: 'the label is empty' });
     expect(await cli('account', 'add', B, '--plan', 'free')).toEqual({ code: 2, out: '', err: 'account add needs --label and --plan' });
-    expect(await cli('account', 'set', A)).toEqual({ code: 2, out: '', err: 'account set needs --label, --plan or --token-env' });
+    expect(await cli('account', 'set', A)).toEqual({ code: 2, out: '', err: 'account set needs --label, --plan, --token-env or --limit' });
     expect(await cli('account', 'set', B, '--plan', 'paid')).toEqual({ code: 2, out: '', err: `no account ${B}; list them with flarealoy account list` });
     expect(await cli('account', 'remove', B)).toEqual({ code: 2, out: '', err: `no account ${B}; list them with flarealoy account list` });
     expect(await cli('account', 'list', '--plan', 'free')).toEqual({ code: 2, out: '', err: 'account list takes no options' });
@@ -76,10 +76,43 @@ describe('flarealoy account', () => {
     ]);
 
     db = join(dir, 'second.sqlite');
-    expect(await cli('import', first)).toEqual({ code: 0, out: `imported 2 core_accounts, 0 core_zones, 0 revisions, 0 backups, 0 runs, 0 run_zones into ${db}`, err: '' });
+    expect(await cli('import', first)).toEqual({ code: 0, out: `imported 2 core_accounts, 0 core_zones, 0 revisions, 0 backups, 0 runs, 0 run_zones, 0 usage_samples into ${db}`, err: '' });
     expect((await cli('account', 'list')).out).toBe(`${A}  free  CLOUDFLARE_API_TOKEN  Main\n${B}  paid  CLIENT_TOKEN  Client work`);
     const second = join(dir, 'second.json');
     expect((await cli('export', second)).code).toBe(0);
     expect(readFileSync(second, 'utf8')).toBe(readFileSync(first, 'utf8'));
+  });
+
+  it('set --limit stores a limit override, list shows it, and =default removes it', async () => {
+    await cli('init');
+    await cli('account', 'add', A, '--label', 'Main', '--plan', 'free');
+    const line = `${A}  free  CLOUDFLARE_API_TOKEN  Main`;
+    expect(await cli('account', 'set', A, '--limit', 'hyperdrive.queries=200000')).toEqual({ code: 0, out: `changed account ${A}: ${line}  limits hyperdrive.queries=200000`, err: '' });
+    expect(await cli('account', 'list')).toEqual({ code: 0, out: `${line}  limits hyperdrive.queries=200000`, err: '' });
+    // The specs apply in order, so the last one for a metric wins.
+    expect((await cli('account', 'set', A, '--limit', 'hyperdrive.queries=5', '--limit', 'hyperdrive.queries=7')).out).toBe(`changed account ${A}: ${line}  limits hyperdrive.queries=7`);
+    const file = join(dir, 'limits.json');
+    expect((await cli('export', file)).code).toBe(0);
+    expect((JSON.parse(readFileSync(file, 'utf8')) as { tables: { core_accounts: { limits: string | null }[] } }).tables.core_accounts[0]?.limits).toBe('{"hyperdrive.queries":7}');
+    // --limit leaves the other fields as they are, and the other fields leave the limits.
+    expect((await cli('account', 'set', A, '--label', 'Owner')).out).toBe(`changed account ${A}: ${A}  free  CLOUDFLARE_API_TOKEN  Owner  limits hyperdrive.queries=7`);
+    expect(await cli('account', 'set', A, '--limit', 'hyperdrive.queries=default')).toEqual({ code: 0, out: `changed account ${A}: ${A}  free  CLOUDFLARE_API_TOKEN  Owner`, err: '' });
+    expect(await cli('account', 'list')).toEqual({ code: 0, out: `${A}  free  CLOUDFLARE_API_TOKEN  Owner`, err: '' });
+  });
+
+  it('set --limit refuses an unknown metric or a bad value with exit 2, before the database opens', async () => {
+    expect(await cli('account', 'set', A, '--limit', 'nope=1')).toEqual({ code: 2, out: '', err: 'unknown metric: nope; the metrics are hyperdrive.queries' });
+    expect(await cli('account', 'set', A, '--limit', 'hyperdrive.queries=0')).toEqual({ code: 2, out: '', err: 'the limit of hyperdrive.queries is a positive integer or default, got: 0' });
+    expect(await cli('account', 'set', A, '--limit', 'hyperdrive.queries')).toEqual({ code: 2, out: '', err: '--limit takes <metric>=<n|default>, got: hyperdrive.queries' });
+    await cli('init');
+    await cli('account', 'add', A, '--label', 'Main', '--plan', 'free');
+    expect(await cli('account', 'set', A, '--limit', 'nope=1')).toEqual({ code: 2, out: '', err: 'unknown metric: nope; the metrics are hyperdrive.queries' });
+    expect(await cli('account', 'list', '--limit', 'hyperdrive.queries=1')).toEqual({ code: 2, out: '', err: 'account list takes no options' });
+    expect((await cli('account', 'add', B, '--label', 'x', '--plan', 'free', '--limit', 'hyperdrive.queries=1')).code).toBe(2);
+    expect((await cli('account', 'list')).out).toBe(`${A}  free  CLOUDFLARE_API_TOKEN  Main`);
+  });
+
+  it('the usage text names --limit', async () => {
+    expect((await cli('account', '--help')).out).toMatch(/^ {2}--limit <metric>=<n\|default>$/m);
   });
 });
