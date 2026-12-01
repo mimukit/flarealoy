@@ -93,6 +93,7 @@ const ICONS = {
   chevron: icon('<path d="m4 6 4 4 4-4"/>'),
   job: icon('<rect x="1.5" y="4.5" width="13" height="9" rx="1.5"/><path d="M5.5 4.5v-2h5v2M1.5 8.5h13"/>'),
   pulse: icon('<path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/>'),
+  play: icon('<path d="M4.5 2.5v11l9-5.5Z"/>'),
 };
 
 /**
@@ -616,7 +617,7 @@ function jobsPanel(overview, jobs) {
       : `<div class="table-wrap">
 <table class="table jobs-table" aria-labelledby="jobs-title">
 <thead><tr>
-${[headerCell('Job', 'job'), headerCell('Schedule', 'until'), headerCell('State', 'pulse'), headerCell('Last run', 'clock'), headerCell('Error', 'severity'), '<th scope="col"><span class="visually-hidden">Run now</span></th>'].join('\n')}
+${[headerCell('Job', 'job'), headerCell('Schedule', 'until'), headerCell('State', 'pulse'), headerCell('Last run', 'clock'), headerCell('Error', 'severity'), `<th scope="col" class="run-cell">${ICONS.play}<span>Run</span></th>`].join('\n')}
 </tr></thead>
 <tbody>
 ${jobs.map((job) => jobRow(overview, job)).join('\n')}

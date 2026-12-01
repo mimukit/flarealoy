@@ -511,6 +511,8 @@ describe('service page', () => {
     expect(jobRow(html, 'security.diff')).toContain('data-run-job="security.diff"');
     expect(jobRow(html, 'core.heartbeat')).not.toContain('<button');
     expect(html.match(/data-run-job=/g)).toHaveLength(2);
+    // The Run column has a visible header with an icon and a name, right-aligned like its buttons.
+    expect(html).toMatch(/<th scope="col" class="run-cell"><svg class="icon"[^>]*>[\s\S]*?<\/svg><span>Run<\/span><\/th>/);
     const fresh = renderServicePage({ ...EMPTY, service: { jobs: [], alerts: [], runnable: [{ name: 'core.heartbeat', interval: '1d' }] } });
     const row = cells(tableRows(fresh, 0)[0] ?? '');
     expect(row[0]).toBe('<td class="nowrap">core.heartbeat</td>');
