@@ -26,4 +26,6 @@ RUN ln -s /app/dist/cli/main.js /usr/local/bin/flarealoy \
     && chmod 0755 /app/dist/cli/main.js \
     && mkdir -p /data && chown node:node /data && chmod 0700 /data
 USER node
+# The web monitor page (FLAREALOY_WEB_PORT, default 8080). docker-compose.yml publishes it.
+EXPOSE 8080
 CMD ["node", "/app/dist/cli/main.js", "run"]

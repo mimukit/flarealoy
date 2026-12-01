@@ -23,6 +23,16 @@ services:
       # A push monitor URL (Uptime Kuma, Gatus) that usage.check calls after each run without
       # failures. It holds a secret token: set it in Dokploy, never in this file.
       FLAREALOY_USAGE_HEARTBEAT_URL: ${FLAREALOY_USAGE_HEARTBEAT_URL:-}
+      # The PIN of the web monitor page, 6 characters or more. With no PIN the page is off. It is a
+      # secret: set it in Dokploy, never in this file.
+      FLAREALOY_WEB_PIN: ${FLAREALOY_WEB_PIN:-}
+      # The web port inside the container. Keep 8080: the ports entry below maps the host port to it.
+      FLAREALOY_WEB_PORT: ${FLAREALOY_WEB_PORT:-8080}
+    # The web monitor page. Set FLAREALOY_WEB_BIND in Dokploy to the host's tailnet IP. With no value
+    # the page opens on the host only. Never bind 0.0.0.0: Docker bypasses ufw, so the page would be
+    # public.
+    ports:
+      - "${FLAREALOY_WEB_BIND:-127.0.0.1}:${FLAREALOY_WEB_HOST_PORT:-8080}:8080"
     volumes:
       - flarealoy-data:/data
 
