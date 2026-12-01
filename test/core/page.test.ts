@@ -4,12 +4,12 @@
 // the CSP rules (no inline script code, no style attribute, no inline event handler) and the HTML
 // escaping of every value.
 import { describe, expect, it } from 'vitest';
-import { overviewSchema, type Overview } from '../../src/core/overview.js';
+import { ALERT_COUNT, overviewSchema, type Overview } from '../../src/core/overview.js';
 import type { ZoneView } from '../../src/modules/security/core/overview.js';
 import { METRIC_IDS, METRICS } from '../../src/modules/usage/core/limits.js';
 import type { UsageAccountView, UsageMetricView } from '../../src/modules/usage/core/overview.js';
 import { loadPageTemplate, renderPage, renderRoute, webAssetDirs } from '../../src/node/page.js';
-import { accountRowState, OVERVIEW_METRICS, renderOverviewPage, type PageView } from '../../src/web/render.js';
+import { accountAlerts, accountRowState, OVERVIEW_METRICS, renderAccountPage, renderOverviewPage, type PageView } from '../../src/web/render.js';
 
 const NOW = '2026-12-01T14:32:00.000Z';
 const TEMPLATE = loadPageTemplate();
@@ -346,6 +346,119 @@ describe('overview page', () => {
     const drift = renderOverviewPage({ ...THREE, security: { zones: [...zones, zone('c.example.com', 'acc-0001', 'drift')] } });
     expect(cells(accountRow(drift, 'example-shop'))[column(drift, 'Security')]).toBe('<td data-sort="1"><span class="security">5 zones<span class="badge tone-warn">1 drift</span></span></td>');
     expect(cells(accountRow(out, 'example-labs'))[column(out, 'Security')]).toContain('<span class="muted">no zones</span>');
+  });
+});
+
+/** THREE with sent alerts of its accounts and zones, oldest not first, and alerts of no account. */
+const ALERTS: Overview = {
+  ...THREE,
+  service: {
+    ...THREE.service,
+    alerts: [
+      { title: 'example-labs: KV writes at 74% of the limit', severity: 'warning', sentAt: '2026-12-01T17:45:31.000Z' },
+      { title: 'example-shop: Hyperdrive queries at 20% of the limit', severity: 'info', sentAt: '2026-12-01T09:00:31.000Z' },
+      { title: 'old.example.com: the check failed: zone not found', severity: 'critical', sentAt: '2026-12-01T17:03:04.000Z' },
+      { title: 'example.org: drift found', severity: 'warning', sentAt: '2026-12-01T17:03:04.000Z' },
+      { title: 'example-shopping: KV reads at the limit', severity: 'critical', sentAt: '2026-12-01T16:00:31.000Z' },
+      { title: 'core.heartbeat', severity: 'info', sentAt: '2026-11-30T00:00:00.000Z' },
+    ],
+  },
+};
+
+/** The rows of the first table body in the HTML. */
+function bodyRows(html: string): string[] {
+  const body = /<tbody>([\s\S]*?)<\/tbody>/.exec(html)?.[1] ?? '';
+  return [...body.matchAll(/<tr>[\s\S]*?<\/tr>/g)].map((m) => m[0]);
+}
+
+describe('account page', () => {
+  it('renders the Usage tab of the redesign mockups', () => {
+    expect(renderAccountPage(THREE, 'acc-0001')).toMatchSnapshot();
+  });
+
+  it('renders the Zones tab of the redesign mockups', () => {
+    expect(renderAccountPage(THREE, 'acc-0001', 'zones')).toMatchSnapshot();
+  });
+
+  it('renders the Alerts tab', () => {
+    expect(renderAccountPage(ALERTS, 'acc-0001', 'alerts')).toMatchSnapshot();
+  });
+
+  it('renders the Usage tab on the range 30d', () => {
+    expect(renderAccountPage(THREE, 'acc-0002', 'usage', '30d')).toMatchSnapshot();
+  });
+
+  it('has one chart panel per metric of the account, with the chart of the range', () => {
+    const today = renderAccountPage(THREE, 'acc-0001');
+    expect(today.match(/<section class="panel chart-panel"/g)).toHaveLength(METRICS.length);
+    expect(today.match(/<div class="chart" data-chart="today" data-account="0" data-metric="\d"/g)).toHaveLength(METRICS.length);
+    expect(today).toContain('<p class="panel-subtitle">20,000 / 100,000 (20%)</p>');
+    const month = renderAccountPage(THREE, 'acc-0002', 'usage', '30d');
+    expect(month.match(/<div class="chart" data-chart="daily" data-days="30" data-account="1"/g)).toHaveLength(METRICS.length);
+    expect(month).toContain('<summary class="button">');
+    expect(month).toContain('<span>30 days</span>');
+    expect(month).toContain('<a class="range-link" href="?tab=usage&#38;range=30d" aria-current="true">30 days</a>');
+    expect(month).toContain('<a class="tab" href="?tab=usage&#38;range=30d" aria-current="page">');
+    expect(month).toContain('<a class="tab" href="?tab=zones&#38;range=30d">');
+  });
+
+  it('shows one line with the cause on the Usage tab of an account with no samples', () => {
+    const noSample = metric({ metric: 'kv.reads', label: 'KV reads', used: 0, percent: 0, sampledAt: null, dataUntil: null, stale: true, today: { day: '2026-12-01', points: [] }, lastDays: [], daily: [] });
+    const overview: Overview = { ...EMPTY, usage: { accounts: [{ accountId: 'acc-0001', label: 'example-new', plan: 'free', state: 'ok', metrics: [noSample] }, { accountId: 'acc-0002', label: 'example-bare', plan: 'paid', state: 'none', metrics: [] }] } };
+    for (const accountId of ['acc-0001', 'acc-0002']) {
+      const html = renderAccountPage(overview, accountId);
+      expect(html, accountId).toContain('<p class="empty">No usage data yet: usage.check has not run for this account.</p>');
+      expect(html, accountId).not.toContain('class="chart"');
+      expect(html, accountId).toContain('<span class="muted">No data yet</span>');
+    }
+  });
+
+  it('states the worst state of the usage and the zones in words on the meta line', () => {
+    expect(renderAccountPage(THREE, 'acc-0001')).toContain('<span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 zone error</span>');
+    expect(renderAccountPage(THREE, 'acc-0002')).toContain('<span class="dot tone-warn" aria-hidden="true"></span>1 zone in drift, 1 legacy zone, KV writes at 74%</span>');
+    expect(renderAccountPage(THREE, 'acc-0003')).toContain('<span class="dot tone-ok" aria-hidden="true"></span>OK</span>');
+    expect(renderAccountPage(THREE, 'acc-0001')).toContain('<span class="meta-item">Resets in 6h 5m</span><span class="meta-item"><span class="muted">Data until 17:38 UTC</span></span>');
+  });
+
+  it('shows the alerts whose title starts with the account label or one of its zone names, newest first', () => {
+    const titles = accountAlerts(ALERTS, THREE.usage.accounts[0] as UsageAccountView).map((alert) => alert.title);
+    expect(titles).toEqual(['old.example.com: the check failed: zone not found', 'example-shop: Hyperdrive queries at 20% of the limit']);
+    const html = renderAccountPage(ALERTS, 'acc-0001', 'alerts');
+    expect(html).not.toContain('example-labs: KV writes');
+    expect(html).not.toContain('example.org: drift found');
+    expect(html).not.toContain('example-shopping');
+    expect(bodyRows(html)[0]).toContain('<span class="severity"><span class="dot tone-over" aria-hidden="true"></span><span class="badge tone-over">Critical</span></span>');
+    expect(bodyRows(html)[1]).toContain('<span class="badge tone-none">Info</span>');
+    expect(renderAccountPage(ALERTS, 'acc-0003', 'alerts')).toContain(`<p class="empty">No alerts for this account in the last ${ALERT_COUNT} alerts.</p>`);
+  });
+
+  it('falls back to the Usage tab and today for an unknown tab or range', () => {
+    const fallback = renderAccountPage(THREE, 'acc-0001');
+    expect(renderAccountPage(THREE, 'acc-0001', 'nope', '1y')).toBe(fallback);
+    expect(renderAccountPage(THREE, 'acc-0001', undefined, 'today')).toBe(fallback);
+    expect(fallback).toContain('<a class="tab" href="?tab=usage&#38;range=today" aria-current="page">');
+    expect(fallback).toContain('data-chart="today"');
+    expect(renderPage(TEMPLATE, THREE, { page: 'account', accountId: 'acc-0001', tab: 'nope', range: '1y' })).toContain(fallback);
+  });
+
+  it('shows the range picker on the Usage tab only', () => {
+    expect(renderAccountPage(THREE, 'acc-0001')).toContain('<details class="range-picker"');
+    expect(renderAccountPage(THREE, 'acc-0001', 'zones')).not.toContain('range-picker');
+    expect(renderAccountPage(THREE, 'acc-0001', 'alerts')).not.toContain('range-picker');
+  });
+
+  it('links each zone to the Cloudflare dashboard in a new tab, and shows the error under the name', () => {
+    const rows = bodyRows(renderAccountPage(THREE, 'acc-0001', 'zones'));
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toContain('<a class="external-link" href="https://dash.cloudflare.com/acc-0001/example.com" target="_blank" rel="noopener noreferrer" aria-label="Open example.com in the Cloudflare dashboard">');
+    expect(rows[3]).toContain('<span class="zone-error">zone not found</span>');
+    expect(rows[3]).toContain('<td><span class="muted">—</span></td>');
+    const unlinked = { ...THREE, security: { zones: [{ ...zone('example.com', 'acc-0001', 'never checked'), url: null }] } };
+    const row = bodyRows(renderAccountPage(unlinked, 'acc-0001', 'zones'))[0] ?? '';
+    expect(row).not.toContain('<a ');
+    expect(row).toContain('<span class="muted">—</span>');
+    expect(row).toContain('<span class="muted">never</span>');
+    expect(renderAccountPage({ ...THREE, security: { zones: [] } }, 'acc-0001', 'zones')).toContain('<p class="empty">No zones in this account.</p>');
   });
 });
 

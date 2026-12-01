@@ -3,8 +3,14 @@ import type { Overview } from '../core/overview.js';
 import type { ZoneView } from '../modules/security/core/overview.js';
 import type { UsageAccountView } from '../modules/usage/core/overview.js';
 
-/** The page a URL shows: the overview, one account, the service, or a not-found page. */
-export type PageView = { page: 'overview' } | { page: 'account'; accountId: string } | { page: 'service' } | { page: 'not-found' };
+/**
+ * The page a URL shows: the overview, one account, the service, or a not-found page. The account
+ * page takes the raw `tab` and `range` query values; the renderer falls back to usage and today.
+ */
+export type PageView = { page: 'overview' } | { page: 'account'; accountId: string; tab?: string | undefined; range?: string | undefined } | { page: 'service' } | { page: 'not-found' };
+
+export type AccountTab = 'usage' | 'zones' | 'alerts';
+export type AccountRange = 'today' | '7d' | '30d' | '90d';
 
 /** The CSS tone of a state: green, yellow, red, or grey for no verdict. */
 export type StateTone = 'ok' | 'warn' | 'over' | 'none';
@@ -27,7 +33,13 @@ export function pageTitle(overview: Overview, view: PageView): string;
 export const OVERVIEW_METRICS: readonly { metric: string; name: string; icon: string }[];
 export function accountRowState(account: UsageAccountView, zones: readonly ZoneView[]): StateTone;
 export function renderOverviewPage(overview: Overview): string;
-export function renderAccountPage(overview: Overview, accountId: string): string;
+export const ACCOUNT_TABS: readonly { id: AccountTab; name: string; icon: string }[];
+export const ACCOUNT_RANGES: readonly { id: AccountRange; name: string; days: number | null }[];
+export function accountTab(value: string | null | undefined): AccountTab;
+export function accountRange(value: string | null | undefined): AccountRange;
+export function accountStateText(account: UsageAccountView, zones: readonly ZoneView[]): string;
+export function accountAlerts(overview: Overview, account: UsageAccountView): Overview['service']['alerts'];
+export function renderAccountPage(overview: Overview, accountId: string, tab?: string | null, range?: string | null): string;
 export function renderServicePage(overview: Overview): string;
 export function renderNotFoundPage(overview: Overview): string;
 export function renderPageBody(overview: Overview, view: PageView): string;

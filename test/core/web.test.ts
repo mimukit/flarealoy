@@ -175,6 +175,16 @@ describe('web server', () => {
     expect(serviceHtml).toContain('id="service-status"');
   });
 
+  it('renders the tab of the query on the account page', async () => {
+    const s = await start(pages);
+    const cookie = await s.session();
+    const html = await (await s.get('/account/acc-0001?tab=zones', { headers: { cookie } })).text();
+    expect(html).toContain('<a class="tab" href="?tab=zones" aria-current="page">');
+    expect(html).toContain('<p class="panel-subtitle">1 zone of example-shop</p>');
+    expect(html).toContain('<span>example.com</span>');
+    expect(html).not.toContain('range-picker');
+  });
+
   it('shows the PIN screen on the account page and the service page without a session', async () => {
     const s = await start(pages);
     for (const path of ['/account/acc-0001', '/service']) {

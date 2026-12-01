@@ -1,5 +1,5 @@
 // The browser side of the flarealoy web monitor. It reads the page type (data-page and
-// data-account on <main>) and the first overview from the JSON data block the server put in the
+// data-account on <main>, and on the account page the tab and the range from the query) and the first overview from the JSON data block the server put in the
 // page, draws the uPlot charts, asks /api/overview for new data every 60 seconds and renders the
 // current page again with the same renderer as the server (render.js). A 401 means the
 // session ended, so the page reloads to show the PIN screen. A Run now button sends POST /api/run
@@ -7,11 +7,13 @@
 // of the Accounts table work on the rendered rows, and keep their text and order across a re-render. The theme toggle keeps its choice in
 // localStorage. No inline script, style attribute or event handler: the CSP forbids them, so this
 // file sets every style through the CSSOM.
-import { formatTime, pageTitle, renderPageBody, renderServiceStatus, updatedText } from './render.js';
+import { accountRange, accountTab, formatTime, pageTitle, renderPageBody, renderServiceStatus, updatedText } from './render.js';
 
 const POLL_MS = 60_000;
 const THEME_KEY = 'flarealoy-theme';
 const DAY_S = 86_400;
+/** The height of each chart on the Usage tab, in CSS pixels; .chart in style.css matches it. */
+const CHART_HEIGHT = 160;
 const root = document.documentElement;
 
 /** @type {any} The overview the page shows now. */
@@ -29,7 +31,11 @@ let sort = null;
 function readView() {
   const main = document.getElementById('page');
   const page = main?.getAttribute('data-page');
-  if (page === 'account') return { page, accountId: main?.getAttribute('data-account') ?? '' };
+  if (page === 'account') {
+    // The server read the same query, so the tab and the range of each re-render match the first HTML.
+    const query = new URLSearchParams(window.location.search);
+    return { page, accountId: main?.getAttribute('data-account') ?? '', tab: accountTab(query.get('tab')), range: accountRange(query.get('range')) };
+  }
   if (page === 'service' || page === 'not-found') return { page };
   return { page: 'overview' };
 }
@@ -101,12 +107,43 @@ function axes(xValues, xSplits) {
   ];
 }
 
+/** Draws "Limit 100k" over the right end of the dashed limit line. */
+function limitLabel(limit) {
+  return {
+    hooks: {
+      draw: [
+        (u) => {
+          const ratio = window.devicePixelRatio || 1;
+          const y = u.valToPos(limit, 'y', true);
+          const ctx = u.ctx;
+          ctx.save();
+          ctx.font = `${11 * ratio}px system-ui, sans-serif`;
+          ctx.fillStyle = cssVar('--muted');
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`Limit ${compact(limit)}`, u.bbox.left + u.bbox.width, y - 3 * ratio);
+          ctx.restore();
+        },
+      ],
+    },
+  };
+}
+
+/** The top of the y scale: room over the highest value, and more when the limit label sits there. */
+function yTop(top, limit) {
+  if (top <= 0) return 1;
+  return limit !== null && limit >= top ? top * 1.2 : top * 1.08;
+}
+
 function toneColor(metric) {
   if (metric.stale) return cssVar('--old');
   return cssVar({ ok: '--ok', warn: '--warn', over: '--over', none: '--none' }[metric.state] ?? '--none');
 }
 
-/** Today, the last 7 days in a lighter color, and the limit as a dashed line, by hour UTC. */
+/**
+ * Today in the state color, the last 7 days in a lighter color over the whole day, and the limit
+ * as a dashed line with its label, by hour UTC.
+ */
 function todayOptions(metric, width) {
   const minutes = new Set([0, 1440]);
   for (const series of [metric.today, ...metric.lastDays]) for (const p of series.points) minutes.add(p.minute);
@@ -128,24 +165,29 @@ function todayOptions(metric, width) {
   return {
     options: {
       width,
-      height: 130,
+      height: CHART_HEIGHT,
       legend: { show: false },
       cursor: { show: false },
-      padding: [8, 18, 0, 0],
-      scales: { x: { time: false, range: [0, 24] }, y: { range: [0, top > 0 ? top * 1.08 : 1] } },
-      axes: axes((_u, splits) => splits.map((h) => `${String(h).padStart(2, '0')}:00`), () => [0, 6, 12, 18, 24]),
+      padding: [8, 28, 0, 0],
+      scales: { x: { time: false, range: [0, 24] }, y: { range: [0, yTop(top, metric.limit)] } },
+      axes: axes((_u, splits) => splits.map((h) => `${String(h).padStart(2, '0')}:00 UTC`), () => [0, 6, 12, 18, 24]),
       series,
+      plugins: metric.limit === null ? [] : [limitLabel(metric.limit)],
     },
     data,
   };
 }
 
-/** The highest total of each of the last 90 days, with the limit, by UTC day. */
-function dailyOptions(metric, width) {
+/** The split step in days of each daily range, so the x axis holds about 6 labels. */
+const DAILY_STEP = { 7: 1, 30: 5, 90: 15 };
+
+/** The highest total of each of the last `days` days (today included), with the limit, by UTC day. */
+function dailyOptions(metric, width, days) {
   const end = Date.parse(`${metric.today.day}T00:00:00Z`) / 1000;
-  const start = end - 89 * DAY_S;
-  const xs = metric.daily.map((d) => Date.parse(`${d.day}T00:00:00Z`) / 1000);
-  const data = [xs, metric.daily.map((d) => d.used)];
+  const start = end - (days - 1) * DAY_S;
+  const daily = metric.daily.filter((d) => Date.parse(`${d.day}T00:00:00Z`) / 1000 >= start);
+  const xs = daily.map((d) => Date.parse(`${d.day}T00:00:00Z`) / 1000);
+  const data = [xs, daily.map((d) => d.used)];
   const series = [{}, { label: 'highest total', stroke: metric.stale ? cssVar('--old') : cssVar('--chart-history'), width: 2, points: { show: xs.length < 3, size: 5 } }];
   let top = Math.max(0, ...data[1]);
   if (metric.limit !== null) {
@@ -153,22 +195,24 @@ function dailyOptions(metric, width) {
     series.push({ label: 'limit', stroke: cssVar('--chart-limit'), width: 1, dash: [4, 4], points: { show: false } });
     top = Math.max(top, metric.limit);
   }
+  // Splits count back from today, so today always has a label.
+  const step = (DAILY_STEP[days] ?? 15) * DAY_S;
   const splits = [];
-  for (let t = start; t <= end; t += 15 * DAY_S) splits.push(t);
-  if (splits[splits.length - 1] !== end) splits.push(end);
+  for (let t = end; t >= start; t -= step) splits.unshift(t);
   return {
     options: {
       width,
-      height: 120,
+      height: CHART_HEIGHT,
       legend: { show: false },
       cursor: { show: false },
       padding: [8, 22, 0, 0],
-      scales: { x: { time: false, range: [start, end] }, y: { range: [0, top > 0 ? top * 1.08 : 1] } },
+      scales: { x: { time: false, range: [start, end] }, y: { range: [0, yTop(top, metric.limit)] } },
       axes: axes(
-        (_u, values) => values.map((t) => (t === end ? 'today' : `${Math.round((t - end) / DAY_S)}d`)),
+        (_u, values) => values.map((t) => (t === end ? 'today' : new Date(t * 1000).toISOString().slice(5, 10))),
         () => splits,
       ),
       series,
+      plugins: metric.limit === null ? [] : [limitLabel(metric.limit)],
     },
     data,
   };
@@ -190,7 +234,8 @@ function drawCharts() {
     const metric = account?.metrics[Number(el.getAttribute('data-metric'))];
     if (metric === undefined) continue;
     const width = Math.max(el.clientWidth, 120);
-    const { options, data } = el.getAttribute('data-chart') === 'daily' ? dailyOptions(metric, width) : todayOptions(metric, width);
+    const days = Number(el.getAttribute('data-days'));
+    const { options, data } = el.getAttribute('data-chart') === 'daily' ? dailyOptions(metric, width, days > 0 ? days : 90) : todayOptions(metric, width);
     const plot = new window.uPlot(options, data, el);
     const observer = new ResizeObserver(() => {
       const next = Math.max(el.clientWidth, 120);
@@ -214,7 +259,10 @@ function show(next) {
   const main = document.getElementById('page');
   const focused = document.activeElement?.id === 'accounts-filter' ? /** @type {HTMLInputElement} */ (document.activeElement) : null;
   const selection = focused === null ? null : [focused.selectionStart, focused.selectionEnd];
+  // Keep the range list open across a re-render, as the reader left it.
+  const pickerOpen = document.getElementById('range-picker')?.hasAttribute('open') ?? false;
   if (main !== null) main.innerHTML = renderPageBody(next, view);
+  if (pickerOpen) document.getElementById('range-picker')?.setAttribute('open', '');
   restoreFilter(selection);
   arrangeTable();
   markRunning();

@@ -52,8 +52,11 @@ export function webConfig(env: Record<string, string | undefined>): WebConfig {
  */
 export type OverviewProvider = (now: Date) => unknown | Promise<unknown>;
 
-/** A page the server renders: the overview (`/`), one account (`/account/<accountId>`) or the service (`/service`). */
-export type PageRoute = { page: 'overview' } | { page: 'account'; accountId: string } | { page: 'service' };
+/**
+ * A page the server renders: the overview (`/`), one account (`/account/<accountId>`, with the raw
+ * `tab` and `range` query values) or the service (`/service`).
+ */
+export type PageRoute = { page: 'overview' } | { page: 'account'; accountId: string; tab?: string | undefined; range?: string | undefined } | { page: 'service' };
 
 /** The answer to a page request: 200, or 404 for an account that does not exist. */
 export interface PageResponse {
@@ -217,14 +220,16 @@ const ALLOW: Record<string, string> = { '/': 'GET', '/service': 'GET', '/api/ove
 
 const ACCOUNT_PATH = /^\/account\/([^/]+)$/;
 
-/** The page route of a path, or undefined when the path is not a page. */
-function pageRoute(path: string): PageRoute | undefined {
+/** The page route of a URL, or undefined when its path is not a page. */
+function pageRoute(url: URL): PageRoute | undefined {
+  const path = url.pathname;
   if (path === '/') return { page: 'overview' };
   if (path === '/service') return { page: 'service' };
   const match = ACCOUNT_PATH.exec(path);
   if (match === null) return undefined;
   try {
-    return { page: 'account', accountId: decodeURIComponent(match[1] as string) };
+    const accountId = decodeURIComponent(match[1] as string);
+    return { page: 'account', accountId, tab: url.searchParams.get('tab') ?? undefined, range: url.searchParams.get('range') ?? undefined };
   } catch {
     return undefined;
   }
@@ -342,13 +347,14 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     baseHeaders(res);
-    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const path = url.pathname;
     const isAsset = path.startsWith('/assets/');
     const allow = ALLOW[path] ?? 'GET';
     if (req.method !== allow) return send(res, 405, TEXT, 'method not allowed\n', { Allow: allow });
     if (isAsset) return asset(res, path.slice('/assets/'.length));
     const at = now();
-    const route = pageRoute(path);
+    const route = pageRoute(url);
     if (route !== undefined) {
       if (!hasSession(req, at.getTime())) return send(res, 200, HTML, pinScreen(), { 'Cache-Control': 'no-store' });
       const answer = await page(at, route);

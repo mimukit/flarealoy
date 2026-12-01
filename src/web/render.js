@@ -39,17 +39,18 @@ export function updatedText(overview) {
   return `Updated ${formatTime(overview.generatedAt, overview.generatedAt)}`;
 }
 
-const USAGE_LABELS = { ok: 'OK', warn: 'Near limit', over: 'Over limit', none: 'No limit' };
+/** The badge text of a usage state on the Usage tab. */
+const USAGE_LABELS = { ok: 'OK', warn: 'Warn', over: 'Over', none: 'No limit' };
 /** The color class of each zone state: green, yellow, red, or grey for no verdict. */
 const ZONE_TONES = { 'in sync': 'ok', drift: 'warn', legacy: 'warn', error: 'over', 'not managed': 'none', 'never checked': 'none' };
 const ZONE_LABELS = { 'in sync': 'In sync', drift: 'Drift', legacy: 'Legacy', error: 'Error', 'not managed': 'Not managed', 'never checked': 'Never checked' };
-const SEVERITY_TONES = { info: 'ok', warning: 'warn', critical: 'over' };
+/** The color class of each alert severity: info is grey, because green means a good state. */
+const SEVERITY_TONES = { info: 'none', warning: 'warn', critical: 'over' };
+const SEVERITY_LABELS = { info: 'Info', warning: 'Warning', critical: 'Critical' };
 
 function badge(tone, text) {
   return `<span class="badge tone-${tone}">${escapeHtml(text)}</span>`;
 }
-
-const DASHBOARD = 'https://dash.cloudflare.com/';
 
 const EXTERNAL_ICON =
   '<svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -58,8 +59,7 @@ function empty(text) {
   return `<p class="empty">${escapeHtml(text)}</p>`;
 }
 
-// USAGE_LABELS, ZONE_LABELS, SEVERITY_TONES, DASHBOARD, EXTERNAL_ICON and runButton have no user on
-// the overview: the zones, jobs and alerts tables of the account and service pages use them.
+// runButton has no user yet: the jobs table of the service page (Phase 5) uses it.
 
 /** The Run now button of a job the service runs; app.js sends POST /api/run on a click. */
 function runButton(name) {
@@ -84,6 +84,15 @@ const ICONS = {
   until: icon('<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/>'),
   sort: icon('<path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/>'),
   search: icon('<circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/>'),
+  usage: icon('<path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/>'),
+  bell: icon('<path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/>'),
+  globe: icon('<circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c-2 2-2.8 4.2-2.8 6.5s.8 4.5 2.8 6.5c2-2 2.8-4.2 2.8-6.5S10 3.5 8 1.5Z"/>'),
+  state: icon('<circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="2.5"/>'),
+  changes: icon('<path d="M5 13.5v-11M2.5 5 5 2.5 7.5 5M11 2.5v11M8.5 11l2.5 2.5 2.5-2.5"/>'),
+  clock: icon('<circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/>'),
+  severity: icon('<path d="M8 2 14.5 13.5h-13Z"/><path d="M8 6.5v3M8 11.5v.01"/>'),
+  title: icon('<path d="M2.5 4h11M2.5 8h11M2.5 12h7"/>'),
+  chevron: icon('<path d="m4 6 4 4 4-4"/>'),
 };
 
 /**
@@ -305,11 +314,15 @@ export function pageTitle(overview, view) {
   return 'flarealoy';
 }
 
-/** The header panel of a detail page: the item name and a meta line of facts. */
-function pageHead(title, facts) {
+/**
+ * The header panel of a detail page: the item name, a meta line of facts, and optional HTML on
+ * the right of the name (the range picker) and under the meta line (the tab bar).
+ */
+function pageHead(title, facts, aside = '', below = '') {
   const meta = facts.length === 0 ? '' : `\n<p class="meta">${facts.map((fact) => `<span class="meta-item">${fact}</span>`).join('')}</p>`;
-  return `<section class="panel page-head" aria-labelledby="page-title">
-<h1 id="page-title" class="page-title">${escapeHtml(title)}</h1>${meta}
+  const head = aside === '' ? 'panel page-head' : 'panel page-head has-aside';
+  return `<section class="${head}" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">${escapeHtml(title)}</h1>${meta}${aside === '' ? '' : `\n${aside}`}${below === '' ? '' : `\n${below}`}
 </section>`;
 }
 
@@ -317,12 +330,232 @@ function planText(plan) {
   return `${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan`;
 }
 
-/** The account page (`/account/<accountId>`). An unknown ID gives the not-found page. */
-export function renderAccountPage(overview, accountId) {
+// The account page
+
+/** The tabs of the account page, in tab bar order; the first is the default. */
+export const ACCOUNT_TABS = [
+  { id: 'usage', name: 'Usage', icon: 'usage' },
+  { id: 'zones', name: 'Zones', icon: 'account' },
+  { id: 'alerts', name: 'Alerts', icon: 'bell' },
+];
+
+/** The ranges of the range picker, in list order; the first is the default. `days` is null for today. */
+export const ACCOUNT_RANGES = [
+  { id: 'today', name: 'Today', days: null },
+  { id: '7d', name: '7 days', days: 7 },
+  { id: '30d', name: '30 days', days: 30 },
+  { id: '90d', name: '90 days', days: 90 },
+];
+
+/** The tab of a `tab` query value; an unknown or missing value gives the Usage tab. */
+export function accountTab(value) {
+  return (ACCOUNT_TABS.find((tab) => tab.id === value) ?? ACCOUNT_TABS[0]).id;
+}
+
+/** The range of a `range` query value; an unknown or missing value gives today. */
+export function accountRange(value) {
+  return (ACCOUNT_RANGES.find((range) => range.id === value) ?? ACCOUNT_RANGES[0]).id;
+}
+
+/** The query of a tab link. The Usage link keeps the range; the other tabs keep a range that is not today. */
+function tabQuery(tab, range) {
+  if (tab === 'usage' || range !== 'today') return `?tab=${tab}&range=${range}`;
+  return `?tab=${tab}`;
+}
+
+/**
+ * The state of an account in words, for the meta line: the reasons for the worst state of its
+ * usage metrics and its zones (the state of its overview row), such as "1 zone error" or
+ * "KV writes at 74%"; "OK" when all is well and "No data" with no verdict.
+ */
+export function accountStateText(account, zones) {
+  const state = accountRowState(account, zones);
+  if (state === 'none') return 'No data';
+  if (state === 'ok') return 'OK';
+  const count = (zoneState) => zones.filter((zone) => zone.state === zoneState).length;
+  const reasons = [];
+  if (state === 'over' && count('error') > 0) reasons.push(count('error') === 1 ? '1 zone error' : `${count('error')} zone errors`);
+  if (state === 'warn' && count('drift') > 0) reasons.push(`${plural(count('drift'), 'zone', 'zones')} in drift`);
+  if (state === 'warn' && count('legacy') > 0) reasons.push(plural(count('legacy'), 'legacy zone', 'legacy zones'));
+  for (const metric of account.metrics) if (!metric.stale && metric.state === state) reasons.push(`${metric.label} at ${metric.percent}%`);
+  return reasons.join(', ');
+}
+
+/** The range picker: a native disclosure, so the list opens with no script. */
+function rangePicker(range) {
+  const current = ACCOUNT_RANGES.find((item) => item.id === range) ?? ACCOUNT_RANGES[0];
+  const links = ACCOUNT_RANGES.map(
+    (item) => `<li><a class="range-link" href="${escapeHtml(`?tab=usage&range=${item.id}`)}"${item.id === current.id ? ' aria-current="true"' : ''}>${escapeHtml(item.name)}</a></li>`,
+  );
+  return `<details class="range-picker" id="range-picker">
+<summary class="button">${ICONS.clock}<span>${escapeHtml(current.name)}</span>${ICONS.chevron}<span class="visually-hidden">, choose the time range</span></summary>
+<ul class="range-list">
+${links.join('\n')}
+</ul>
+</details>`;
+}
+
+function tabBar(tab, range) {
+  const links = ACCOUNT_TABS.map(
+    (item) => `<a class="tab" href="${escapeHtml(tabQuery(item.id, range))}"${item.id === tab ? ' aria-current="page"' : ''}>${ICONS[item.icon]}<span>${escapeHtml(item.name)}</span></a>`,
+  );
+  return `<nav class="tabs" aria-label="Account views">
+${links.join('\n')}
+</nav>`;
+}
+
+/** The icon of a metric, from its column of the Accounts table. */
+function metricIcon(metricId) {
+  return ICONS[OVERVIEW_METRICS.find((column) => column.metric === metricId)?.icon ?? 'usage'];
+}
+
+/** The badge of a metric on the Usage tab: its usage state, or old data, or no data. */
+function metricBadge(metric) {
+  if (metric.sampledAt === null) return badge('none', 'No data');
+  if (metric.stale) return badge('old', 'Old');
+  return badge(metric.state, USAGE_LABELS[metric.state]);
+}
+
+function metricSubtitle(metric) {
+  if (metric.sampledAt === null) return metric.limit === null ? 'no data yet · no limit' : `no data yet · limit ${formatNumber(metric.limit)}`;
+  if (metric.limit === null || metric.percent === null) return `${formatNumber(metric.used)} · no limit`;
+  return `${formatNumber(metric.used)} / ${formatNumber(metric.limit)} (${metric.percent}%)`;
+}
+
+/** The chart of a metric: an empty element that app.js fills with uPlot. */
+function metricChart(metric, accountIndex, metricIndex, range) {
+  if (metric.sampledAt === null) return empty('No data yet: usage.check has no sample of this metric.');
+  const days = ACCOUNT_RANGES.find((item) => item.id === range)?.days ?? null;
+  const limit = metric.limit === null ? '' : ' and the limit';
+  if (days === null) {
+    const label = `${metric.label} today by hour UTC, with the last 7 days${limit}`;
+    return `<div class="chart" data-chart="today" data-account="${accountIndex}" data-metric="${metricIndex}" role="img" aria-label="${escapeHtml(label)}"></div>`;
+  }
+  const label = `${metric.label}: the highest total of each of the last ${days} days${limit}`;
+  return `<div class="chart" data-chart="daily" data-days="${days}" data-account="${accountIndex}" data-metric="${metricIndex}" role="img" aria-label="${escapeHtml(label)}"></div>`;
+}
+
+function usageTab(overview, account, range) {
+  if (account.metrics.every((metric) => metric.sampledAt === null)) return empty('No usage data yet: usage.check has not run for this account.');
+  const accountIndex = overview.usage.accounts.indexOf(account);
+  const panels = account.metrics.map(
+    (metric, index) => `<section class="panel chart-panel" aria-labelledby="metric-${index}-title">
+<div class="panel-head"><h2 id="metric-${index}-title" class="panel-title">${metricIcon(metric.metric)}<span>${escapeHtml(metric.label)}</span></h2>${metricBadge(metric)}</div>
+<p class="panel-subtitle">${escapeHtml(metricSubtitle(metric))}</p>
+${metricChart(metric, accountIndex, index, range)}
+</section>`,
+  );
+  return `<div class="chart-grid">
+${panels.join('\n')}
+</div>`;
+}
+
+function zoneRow(overview, zone) {
+  const link =
+    zone.url === null
+      ? ''
+      : `<a class="external-link" href="${escapeHtml(zone.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(`Open ${zone.name} in the Cloudflare dashboard`)}">${EXTERNAL_ICON}</a>`;
+  const error = zone.state === 'error' && zone.error !== null ? `<span class="zone-error">${escapeHtml(zone.error)}</span>` : '';
+  const name = `<span class="zone-name">${dot(ZONE_TONES[zone.state] ?? 'none')}<span>${escapeHtml(zone.name)}</span>${link}</span>${error}`;
+  // A failed check counts no changes, whatever its run row holds.
+  const changes = zone.changes === null || zone.state === 'error' ? '<span class="muted">—</span>' : String(zone.changes);
+  const checked = zone.checkedAt === null ? '<span class="muted">never</span>' : escapeHtml(formatTime(zone.checkedAt, overview.generatedAt));
+  return `<tr>
+<td>${name}</td>
+<td>${badge(ZONE_TONES[zone.state] ?? 'none', ZONE_LABELS[zone.state] ?? zone.state)}</td>
+<td>${changes}</td>
+<td class="nowrap">${checked}</td>
+</tr>`;
+}
+
+function zonesTab(overview, account, zones) {
+  const head = `<div class="panel-head-text"><h2 id="zones-title" class="panel-title">Zones</h2>
+<p class="panel-subtitle">${escapeHtml(`${plural(zones.length, 'zone', 'zones')} of ${account.label}`)}</p></div>`;
+  const body =
+    zones.length === 0
+      ? empty('No zones in this account.')
+      : `<div class="table-wrap">
+<table class="table zones-table" aria-labelledby="zones-title">
+<thead><tr>
+${[headerCell('Zone', 'globe'), headerCell('State', 'state'), headerCell('Changes', 'changes'), headerCell('Last check', 'clock')].join('\n')}
+</tr></thead>
+<tbody>
+${zones.map((zone) => zoneRow(overview, zone)).join('\n')}
+</tbody>
+</table>
+</div>`;
+  return `<section class="panel" aria-labelledby="zones-title">
+${head}
+${body}
+</section>`;
+}
+
+/**
+ * The sent alerts of an account, newest first: the alerts whose title starts with the account label
+ * (usage alerts) or with the name of one of its zones (security alerts), then ": ".
+ */
+export function accountAlerts(overview, account) {
+  const prefixes = [account.label, ...zonesOf(overview, account).map((zone) => zone.name)].map((name) => `${name}: `);
+  return overview.service.alerts.filter((alert) => prefixes.some((prefix) => alert.title.startsWith(prefix))).sort((a, b) => (a.sentAt < b.sentAt ? 1 : a.sentAt > b.sentAt ? -1 : 0));
+}
+
+function alertRow(overview, alert) {
+  const tone = SEVERITY_TONES[alert.severity] ?? 'none';
+  return `<tr>
+<td class="nowrap">${escapeHtml(formatTime(alert.sentAt, overview.generatedAt))}</td>
+<td><span class="severity">${dot(tone)}${badge(tone, SEVERITY_LABELS[alert.severity] ?? alert.severity)}</span></td>
+<td>${escapeHtml(alert.title)}</td>
+</tr>`;
+}
+
+function alertsTab(overview, account) {
+  const alerts = accountAlerts(overview, account);
+  const head = `<div class="panel-head-text"><h2 id="alerts-title" class="panel-title">Alerts</h2>
+<p class="panel-subtitle">${escapeHtml(`${plural(alerts.length, 'alert', 'alerts')} of ${account.label} among the last ${plural(overview.service.alerts.length, 'sent alert', 'sent alerts')}`)}</p></div>`;
+  const body =
+    alerts.length === 0
+      ? empty(`No alerts for this account in the last ${ALERT_COUNT} alerts.`)
+      : `<div class="table-wrap">
+<table class="table alerts-table" aria-labelledby="alerts-title">
+<thead><tr>
+${[headerCell('Time', 'clock'), headerCell('Severity', 'severity'), headerCell('Title', 'title')].join('\n')}
+</tr></thead>
+<tbody>
+${alerts.map((alert) => alertRow(overview, alert)).join('\n')}
+</tbody>
+</table>
+</div>`;
+  return `<section class="panel" aria-labelledby="alerts-title">
+${head}
+${body}
+</section>`;
+}
+
+/** The sent alerts the overview holds (ALERT_COUNT of src/core/overview.ts). */
+const ALERT_COUNT = 20;
+
+/**
+ * The account page (`/account/<accountId>`) on a tab and a range: the header panel with the meta
+ * line, the range picker (Usage tab only) and the tab bar, then the tab. An unknown tab gives the
+ * Usage tab and an unknown range gives today. An unknown ID gives the not-found page.
+ */
+export function renderAccountPage(overview, accountId, tabValue, rangeValue) {
   const account = findAccount(overview, accountId);
   if (account === undefined) return renderNotFoundPage(overview);
-  const zones = overview.security.zones.filter((zone) => zone.accountId === account.accountId).length;
-  return pageHead(account.label, [escapeHtml(planText(account.plan)), escapeHtml(plural(zones, 'zone', 'zones'))]);
+  const tab = accountTab(tabValue);
+  const range = accountRange(rangeValue);
+  const zones = zonesOf(overview, account);
+  const until = dataUntil(account);
+  const facts = [
+    `${dot(accountRowState(account, zones))}${escapeHtml(accountStateText(account, zones))}`,
+    escapeHtml(planText(account.plan)),
+    escapeHtml(plural(zones.length, 'zone', 'zones')),
+    `Resets in ${escapeHtml(formatDuration(resetsInSeconds(overview)))}`,
+    until === null ? '<span class="muted">No data yet</span>' : `<span class="muted">Data until ${escapeHtml(formatTime(until, overview.generatedAt))}</span>`,
+  ];
+  const head = pageHead(account.label, facts, tab === 'usage' ? rangePicker(range) : '', tabBar(tab, range));
+  const body = tab === 'zones' ? zonesTab(overview, account, zones) : tab === 'alerts' ? alertsTab(overview, account) : usageTab(overview, account, range);
+  return `${head}\n${body}`;
 }
 
 /** The service page (`/service`). */
@@ -344,7 +577,7 @@ export function renderNotFoundPage(_overview) {
 
 /** The inner HTML of <main id="page"> for a page view. */
 export function renderPageBody(overview, view) {
-  if (view.page === 'account') return renderAccountPage(overview, view.accountId);
+  if (view.page === 'account') return renderAccountPage(overview, view.accountId, view.tab, view.range);
   if (view.page === 'service') return renderServicePage(overview);
   if (view.page === 'not-found') return renderNotFoundPage(overview);
   return renderOverviewPage(overview);

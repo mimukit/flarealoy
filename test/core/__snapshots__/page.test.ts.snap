@@ -1,5 +1,200 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`account page > renders the Alerts tab 1`] = `
+"<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-shop</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 zone error</span><span class="meta-item">Free plan</span><span class="meta-item">4 zones</span><span class="meta-item">Resets in 6h 5m</span><span class="meta-item"><span class="muted">Data until 17:38 UTC</span></span></p>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=today"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
+</section>
+<section class="panel" aria-labelledby="alerts-title">
+<div class="panel-head-text"><h2 id="alerts-title" class="panel-title">Alerts</h2>
+<p class="panel-subtitle">2 alerts of example-shop among the last 6 sent alerts</p></div>
+<div class="table-wrap">
+<table class="table alerts-table" aria-labelledby="alerts-title">
+<thead><tr>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Time</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14.5 13.5h-13Z"/><path d="M8 6.5v3M8 11.5v.01"/></g></svg><span>Severity</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></g></svg><span>Title</span></th>
+</tr></thead>
+<tbody>
+<tr>
+<td class="nowrap">17:03 UTC</td>
+<td><span class="severity"><span class="dot tone-over" aria-hidden="true"></span><span class="badge tone-over">Critical</span></span></td>
+<td>old.example.com: the check failed: zone not found</td>
+</tr>
+<tr>
+<td class="nowrap">09:00 UTC</td>
+<td><span class="severity"><span class="dot tone-none" aria-hidden="true"></span><span class="badge tone-none">Info</span></span></td>
+<td>example-shop: Hyperdrive queries at 20% of the limit</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>"
+`;
+
+exports[`account page > renders the Usage tab of the redesign mockups 1`] = `
+"<section class="panel page-head has-aside" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-shop</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 zone error</span><span class="meta-item">Free plan</span><span class="meta-item">4 zones</span><span class="meta-item">Resets in 6h 5m</span><span class="meta-item"><span class="muted">Data until 17:38 UTC</span></span></p>
+<details class="range-picker" id="range-picker">
+<summary class="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Today</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></g></svg><span class="visually-hidden">, choose the time range</span></summary>
+<ul class="range-list">
+<li><a class="range-link" href="?tab=usage&#38;range=today" aria-current="true">Today</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=7d">7 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=30d">30 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=90d">90 days</a></li>
+</ul>
+</details>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=today" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
+</section>
+<div class="chart-grid">
+<section class="panel chart-panel" aria-labelledby="metric-0-title">
+<div class="panel-head"><h2 id="metric-0-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.5 3 9h5l-1 5.5L13 7H8Z"/></g></svg><span>Hyperdrive queries</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">20,000 / 100,000 (20%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="0" role="img" aria-label="Hyperdrive queries today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-1-title">
+<div class="panel-head"><h2 id="metric-1-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.1 2.5 4.2"/></g></svg><span>Workers requests</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">5,000 / 100,000 (5%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="1" role="img" aria-label="Workers requests today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-2-title">
+<div class="panel-head"><h2 id="metric-2-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV reads</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 100,000 (0%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="2" role="img" aria-label="KV reads today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-3-title">
+<div class="panel-head"><h2 id="metric-3-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV writes</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">70 / 1,000 (7%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="3" role="img" aria-label="KV writes today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-4-title">
+<div class="panel-head"><h2 id="metric-4-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV deletes</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 1,000 (0%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="4" role="img" aria-label="KV deletes today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-5-title">
+<div class="panel-head"><h2 id="metric-5-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV lists</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 1,000 (0%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="5" role="img" aria-label="KV lists today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+</div>"
+`;
+
+exports[`account page > renders the Usage tab on the range 30d 1`] = `
+"<section class="panel page-head has-aside" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-labs</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-warn" aria-hidden="true"></span>1 zone in drift, 1 legacy zone, KV writes at 74%</span><span class="meta-item">Free plan</span><span class="meta-item">3 zones</span><span class="meta-item">Resets in 6h 5m</span><span class="meta-item"><span class="muted">Data until 17:38 UTC</span></span></p>
+<details class="range-picker" id="range-picker">
+<summary class="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>30 days</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></g></svg><span class="visually-hidden">, choose the time range</span></summary>
+<ul class="range-list">
+<li><a class="range-link" href="?tab=usage&#38;range=today">Today</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=7d">7 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=30d" aria-current="true">30 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=90d">90 days</a></li>
+</ul>
+</details>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=30d" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones&#38;range=30d"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts&#38;range=30d"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
+</section>
+<div class="chart-grid">
+<section class="panel chart-panel" aria-labelledby="metric-0-title">
+<div class="panel-head"><h2 id="metric-0-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.5 3 9h5l-1 5.5L13 7H8Z"/></g></svg><span>Hyperdrive queries</span></h2><span class="badge tone-old">Old</span></div>
+<p class="panel-subtitle">1,000 / 100,000 (1%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="0" role="img" aria-label="Hyperdrive queries: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-1-title">
+<div class="panel-head"><h2 id="metric-1-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.1 2.5 4.2"/></g></svg><span>Workers requests</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">2,000 / 100,000 (2%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="1" role="img" aria-label="Workers requests: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-2-title">
+<div class="panel-head"><h2 id="metric-2-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV reads</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 100,000 (0%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="2" role="img" aria-label="KV reads: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-3-title">
+<div class="panel-head"><h2 id="metric-3-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV writes</span></h2><span class="badge tone-warn">Warn</span></div>
+<p class="panel-subtitle">740 / 1,000 (74%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="3" role="img" aria-label="KV writes: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-4-title">
+<div class="panel-head"><h2 id="metric-4-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV deletes</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 1,000 (0%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="4" role="img" aria-label="KV deletes: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-5-title">
+<div class="panel-head"><h2 id="metric-5-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV lists</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 1,000 (0%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="5" role="img" aria-label="KV lists: the highest total of each of the last 30 days and the limit"></div>
+</section>
+</div>"
+`;
+
+exports[`account page > renders the Zones tab of the redesign mockups 1`] = `
+"<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-shop</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 zone error</span><span class="meta-item">Free plan</span><span class="meta-item">4 zones</span><span class="meta-item">Resets in 6h 5m</span><span class="meta-item"><span class="muted">Data until 17:38 UTC</span></span></p>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=today"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
+</section>
+<section class="panel" aria-labelledby="zones-title">
+<div class="panel-head-text"><h2 id="zones-title" class="panel-title">Zones</h2>
+<p class="panel-subtitle">4 zones of example-shop</p></div>
+<div class="table-wrap">
+<table class="table zones-table" aria-labelledby="zones-title">
+<thead><tr>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c-2 2-2.8 4.2-2.8 6.5s.8 4.5 2.8 6.5c2-2 2.8-4.2 2.8-6.5S10 3.5 8 1.5Z"/></g></svg><span>Zone</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="2.5"/></g></svg><span>State</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13.5v-11M2.5 5 5 2.5 7.5 5M11 2.5v11M8.5 11l2.5 2.5 2.5-2.5"/></g></svg><span>Changes</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Last check</span></th>
+</tr></thead>
+<tbody>
+<tr>
+<td><span class="zone-name"><span class="dot tone-ok" aria-hidden="true"></span><span>example.com</span><a class="external-link" href="https://dash.cloudflare.com/acc-0001/example.com" target="_blank" rel="noopener noreferrer" aria-label="Open example.com in the Cloudflare dashboard"><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></td>
+<td><span class="badge tone-ok">In sync</span></td>
+<td>0</td>
+<td class="nowrap">03:00 UTC</td>
+</tr>
+<tr>
+<td><span class="zone-name"><span class="dot tone-warn" aria-hidden="true"></span><span>shop.example.com</span><a class="external-link" href="https://dash.cloudflare.com/acc-0001/shop.example.com" target="_blank" rel="noopener noreferrer" aria-label="Open shop.example.com in the Cloudflare dashboard"><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></td>
+<td><span class="badge tone-warn">Drift</span></td>
+<td>2</td>
+<td class="nowrap">03:00 UTC</td>
+</tr>
+<tr>
+<td><span class="zone-name"><span class="dot tone-warn" aria-hidden="true"></span><span>api.example.com</span><a class="external-link" href="https://dash.cloudflare.com/acc-0001/api.example.com" target="_blank" rel="noopener noreferrer" aria-label="Open api.example.com in the Cloudflare dashboard"><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></td>
+<td><span class="badge tone-warn">Drift</span></td>
+<td>2</td>
+<td class="nowrap">03:00 UTC</td>
+</tr>
+<tr>
+<td><span class="zone-name"><span class="dot tone-over" aria-hidden="true"></span><span>old.example.com</span><a class="external-link" href="https://dash.cloudflare.com/acc-0001/old.example.com" target="_blank" rel="noopener noreferrer" aria-label="Open old.example.com in the Cloudflare dashboard"><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span><span class="zone-error">zone not found</span></td>
+<td><span class="badge tone-over">Error</span></td>
+<td><span class="muted">—</span></td>
+<td class="nowrap">03:00 UTC</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>"
+`;
+
 exports[`overview page > renders the Accounts panel of the redesign mockups 1`] = `
 "<section class="panel" aria-labelledby="accounts-title">
 <div class="panel-head"><h2 id="accounts-title" class="panel-title">Accounts</h2>
@@ -101,10 +296,31 @@ exports[`page render snapshots > renders the account page in the shared shell 1`
 </div>
 </header>
 <main id="page" class="page" data-page="account" data-account="acc-0002">
-<section class="panel page-head" aria-labelledby="page-title">
+<section class="panel page-head has-aside" aria-labelledby="page-title">
 <h1 id="page-title" class="page-title">example-blog</h1>
-<p class="meta"><span class="meta-item">Free plan</span><span class="meta-item">2 zones</span></p>
+<p class="meta"><span class="meta-item"><span class="dot tone-warn" aria-hidden="true"></span>1 zone in drift, 1 legacy zone, KV reads at 96%</span><span class="meta-item">Free plan</span><span class="meta-item">2 zones</span><span class="meta-item">Resets in 9h 28m</span><span class="meta-item"><span class="muted">Data until 14:30 UTC</span></span></p>
+<details class="range-picker" id="range-picker">
+<summary class="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Today</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></g></svg><span class="visually-hidden">, choose the time range</span></summary>
+<ul class="range-list">
+<li><a class="range-link" href="?tab=usage&#38;range=today" aria-current="true">Today</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=7d">7 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=30d">30 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=90d">90 days</a></li>
+</ul>
+</details>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=today" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
 </section>
+<div class="chart-grid">
+<section class="panel chart-panel" aria-labelledby="metric-0-title">
+<div class="panel-head"><h2 id="metric-0-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV reads</span></h2><span class="badge tone-warn">Warn</span></div>
+<p class="panel-subtitle">480,000 / 500,000 (96%)</p>
+<div class="chart" data-chart="today" data-account="1" data-metric="0" role="img" aria-label="KV reads today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+</div>
 </main>
 <script type="application/json" id="overview-data">…</script>
 </body>

@@ -245,7 +245,9 @@ a {
   }
 
   .service-status:hover,
-  .tab:hover {
+  .tab:hover,
+  .range-link:hover,
+  .external-link:hover {
     background: var(--panel-2);
   }
 
@@ -259,7 +261,8 @@ a {
   .icon-button,
   .button-primary,
   .service-status,
-  .tab {
+  .tab,
+  .range-link {
     min-height: 44px;
   }
 
@@ -797,16 +800,185 @@ a.brand {
   color: var(--old);
 }
 
-/* Charts: app.js draws uPlot into each empty .chart element. */
+/* Charts: app.js draws uPlot into each empty .chart element, 160px high (CHART_HEIGHT). */
 
 .chart {
   width: 100%;
   min-width: 0;
-  min-height: 130px;
+  min-height: 160px;
+  margin-top: 0.75rem;
 }
 
-.chart-daily {
-  min-height: 120px;
+/* The Usage tab: one chart panel per metric, two columns on a wide screen, one under 760px. */
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 759px) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.chart-panel .panel-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  margin-bottom: 0.15rem;
+}
+
+.chart-panel .panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chart-panel .empty {
+  margin-top: 0.75rem;
+}
+
+/* A panel title with a subtitle under it, above a table. */
+.panel-head-text {
+  margin-bottom: 0.75rem;
+}
+
+.panel-head-text .panel-title {
+  margin-bottom: 0.15rem;
+}
+
+/* The Zones tab: the zone name with its dot and dashboard link, and the error text under it. */
+
+.zone-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.external-link {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  color: var(--muted);
+  border-radius: 4px;
+}
+
+.zone-error {
+  display: block;
+  margin-left: calc(8px + 0.5rem);
+  color: var(--over-text);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+/* The Alerts tab: the severity dot and badge. */
+.severity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The header panel with the range picker on the right of the name and the meta line. */
+
+.page-head.has-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+}
+
+.page-head.has-aside > * {
+  grid-column: 1 / -1;
+}
+
+.page-head.has-aside > .page-title,
+.page-head.has-aside > .meta {
+  grid-column: 1;
+}
+
+.page-head.has-aside > .range-picker {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+}
+
+/* The range picker: a native <details>, so the list opens with no script. */
+
+.range-picker {
+  position: relative;
+}
+
+.range-picker > summary {
+  list-style: none;
+  white-space: nowrap;
+}
+
+.range-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.range-picker > summary .icon:nth-of-type(2) {
+  color: var(--muted);
+}
+
+.range-picker[open] > summary .icon:nth-of-type(2) {
+  transform: rotate(180deg);
+}
+
+.range-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 5;
+  min-width: 10rem;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.range-link {
+  display: block;
+  min-height: 32px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.range-link[aria-current="true"] {
+  background: var(--panel-2);
+  font-weight: 600;
+}
+
+/* On a narrow screen the meta line, the picker and the tabs wrap under the name. */
+@media (max-width: 759px) {
+  .page-head.has-aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-head.has-aside > .range-picker {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0.75rem;
+  }
+
+  .range-list {
+    right: auto;
+    left: 0;
+  }
+
+  .tab {
+    padding: 0 0.5rem;
+  }
 }
 
 /* uPlot on the theme */
