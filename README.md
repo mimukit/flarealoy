@@ -45,6 +45,14 @@ These variables set the job intervals. Each takes a value such as `15m`, `24h` o
 |----------|-----|---------|
 | `FLAREALOY_SECURITY_DIFF_INTERVAL` | `security.diff`: diffs every inventory zone with the read token, records the run as `flarealoy security diff` does, and sends the drift alerts | `24h` |
 | `FLAREALOY_HEARTBEAT_INTERVAL` | `core.heartbeat`: does nothing, so its log line shows that the service runs | `24h` |
+| `FLAREALOY_USAGE_CHECK_INTERVAL` | `usage.check`: reads the usage of every account with its read token, stores one sample per metric, and sends the plan limit alerts | `15m` |
+
+Two more variables change `usage.check`. Set them in Dokploy too.
+
+| Variable | What it does | Default |
+|----------|--------------|---------|
+| `FLAREALOY_USAGE_RETENTION` | `usage.check` deletes the usage samples older than this age in each run, such as `30d`. `off` is not valid. | `90d` |
+| `FLAREALOY_USAGE_HEARTBEAT_URL` | A push monitor URL, such as an Uptime Kuma or Gatus push URL. After each `usage.check` run without failures, the job sends a GET to it, so the monitor alerts you when the pushes stop. The URL holds a secret token: flarealoy names only its host in errors. | none |
 
 ## Run commands over SSH
 

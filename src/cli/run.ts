@@ -43,7 +43,17 @@ Environment:
   FLAREALOY_SECURITY_DIFF_INTERVAL
                       The run interval of the security.diff job, which diffs every
                       inventory zone and sends the drift alerts: 15m, 24h, 1d, or off
-                      (default: 24h)`;
+                      (default: 24h)
+  FLAREALOY_USAGE_CHECK_INTERVAL
+                      The run interval of the usage.check job, which reads the usage of
+                      every account and sends the plan limit alerts: 15m, 1h, or off
+                      (default: 15m)
+  FLAREALOY_USAGE_RETENTION
+                      The age past which usage.check deletes usage samples, such as 30d
+                      (default: 90d)
+  FLAREALOY_USAGE_HEARTBEAT_URL
+                      A push monitor URL (Uptime Kuma, Gatus) that usage.check sends a GET
+                      to after each run without failures (default: none)`;
 
 const OLD_DB = 'FLAREWALL_DB is gone; flarealoy reads FLAREALOY_DB. To move old data: flarewall export <file>, then flarealoy import <file>';
 

@@ -316,7 +316,7 @@ describe('interval text', () => {
 
 describe('the job registry', () => {
   const db = openDatabase(MEMORY);
-  const off = { FLAREALOY_SECURITY_DIFF_INTERVAL: 'off' };
+  const off = { FLAREALOY_SECURITY_DIFF_INTERVAL: 'off', FLAREALOY_USAGE_CHECK_INTERVAL: 'off' };
   it('registers core.heartbeat every 24h by default, at FLAREALOY_HEARTBEAT_INTERVAL, and not at off', () => {
     expect(registeredJobs({ env: off, db }).map((j) => [j.name, j.intervalMs])).toEqual([['core.heartbeat', 24 * 60 * MIN]]);
     expect(registeredJobs({ env: { ...off, FLAREALOY_HEARTBEAT_INTERVAL: '15m' }, db }).map((j) => j.intervalMs)).toEqual([15 * MIN]);
@@ -327,8 +327,9 @@ describe('the job registry', () => {
     expect(registeredJobs({ env: {}, db }).map((j) => [j.name, j.intervalMs])).toEqual([
       ['core.heartbeat', 24 * 60 * MIN],
       ['security.diff', 24 * 60 * MIN],
+      ['usage.check', 15 * MIN],
     ]);
-    expect(registeredJobs({ env: { FLAREALOY_SECURITY_DIFF_INTERVAL: '6h', FLAREALOY_HEARTBEAT_INTERVAL: 'off' }, db }).map((j) => [j.name, j.intervalMs])).toEqual([['security.diff', 6 * 60 * MIN]]);
+    expect(registeredJobs({ env: { FLAREALOY_SECURITY_DIFF_INTERVAL: '6h', FLAREALOY_HEARTBEAT_INTERVAL: 'off', FLAREALOY_USAGE_CHECK_INTERVAL: 'off' }, db }).map((j) => [j.name, j.intervalMs])).toEqual([['security.diff', 6 * 60 * MIN]]);
     expect(() => registeredJobs({ env: { FLAREALOY_SECURITY_DIFF_INTERVAL: 'daily' }, db })).toThrow(
       'FLAREALOY_SECURITY_DIFF_INTERVAL must be a positive interval such as 15m, 24h or 1d, or off; got: daily',
     );
@@ -348,7 +349,7 @@ describe('flarealoy run', () => {
     const controller = new AbortController();
     const clock = fakeClock(start, until, controller);
     const c = capture();
-    const code = await runService({ FLAREALOY_DB: path, FLAREALOY_SECURITY_DIFF_INTERVAL: 'off', ...env }, c.log, { clock, signal: controller.signal });
+    const code = await runService({ FLAREALOY_DB: path, FLAREALOY_SECURITY_DIFF_INTERVAL: 'off', FLAREALOY_USAGE_CHECK_INTERVAL: 'off', ...env }, c.log, { clock, signal: controller.signal });
     return { code, ...c };
   }
 
@@ -386,7 +387,7 @@ describe('flarealoy run', () => {
       },
     };
     const c = capture();
-    const code = await runService({ FLAREALOY_DB: path, FLAREALOY_HEARTBEAT_INTERVAL: 'off', FLAREALOY_SECURITY_DIFF_INTERVAL: 'off' }, c.log, { clock, signal: controller.signal, extraJobs: () => [slow] });
+    const code = await runService({ FLAREALOY_DB: path, FLAREALOY_HEARTBEAT_INTERVAL: 'off', FLAREALOY_SECURITY_DIFF_INTERVAL: 'off', FLAREALOY_USAGE_CHECK_INTERVAL: 'off' }, c.log, { clock, signal: controller.signal, extraJobs: () => [slow] });
     expect(code).toBe(0);
     expect(c.err).toEqual(['2026-11-25T00:00:03.000Z job test.slow error 3000ms: timeout']);
     const db = openDatabase(path);

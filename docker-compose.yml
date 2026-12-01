@@ -17,6 +17,12 @@ services:
       # The job intervals: 15m, 24h, 1d, or off. Set them in Dokploy to change the default.
       FLAREALOY_SECURITY_DIFF_INTERVAL: ${FLAREALOY_SECURITY_DIFF_INTERVAL:-24h}
       FLAREALOY_HEARTBEAT_INTERVAL: ${FLAREALOY_HEARTBEAT_INTERVAL:-24h}
+      FLAREALOY_USAGE_CHECK_INTERVAL: ${FLAREALOY_USAGE_CHECK_INTERVAL:-15m}
+      # How long usage.check keeps the usage samples, such as 30d or 90d.
+      FLAREALOY_USAGE_RETENTION: ${FLAREALOY_USAGE_RETENTION:-90d}
+      # A push monitor URL (Uptime Kuma, Gatus) that usage.check calls after each run without
+      # failures. It holds a secret token: set it in Dokploy, never in this file.
+      FLAREALOY_USAGE_HEARTBEAT_URL: ${FLAREALOY_USAGE_HEARTBEAT_URL:-}
     volumes:
       - flarealoy-data:/data
 
