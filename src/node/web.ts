@@ -1,6 +1,7 @@
 // Node-only: the web monitor that `flarealoy run` starts next to the scheduler. One node:http
-// server with a PIN screen, a global wrong PIN limit, in-memory sessions, and six routes: GET /,
-// POST /login, POST /logout, GET /api/overview, POST /api/run and GET /assets/<file>. It never
+// server with a PIN screen, a global wrong PIN limit, in-memory sessions, and eight routes: the
+// pages GET /, GET /account/<accountId> and GET /service, POST /login, POST /logout,
+// GET /api/overview, POST /api/run and GET /assets/<file>. It never
 // writes to Cloudflare: POST /api/run only asks the scheduler to run one of its jobs now. A request that fails gets 500 and one log line; a port that cannot open gets one log
 // line and no server, so the jobs run on without the page.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -51,8 +52,20 @@ export function webConfig(env: Record<string, string | undefined>): WebConfig {
  */
 export type OverviewProvider = (now: Date) => unknown | Promise<unknown>;
 
-/** The HTML of GET / with a session, built at `now`. Phase 4 plugs the server-rendered page in here. */
-export type PageRenderer = (now: Date) => string | Promise<string>;
+/**
+ * A page the server renders: the overview (`/`), one account (`/account/<accountId>`, with the raw
+ * `tab` and `range` query values) or the service (`/service`).
+ */
+export type PageRoute = { page: 'overview' } | { page: 'account'; accountId: string; tab?: string | undefined; range?: string | undefined } | { page: 'service' };
+
+/** The answer to a page request: 200, or 404 for an account that does not exist. */
+export interface PageResponse {
+  status: number;
+  html: string;
+}
+
+/** The HTML of a page route with a session, built at `now`. */
+export type PageRenderer = (now: Date, route: PageRoute) => PageResponse | Promise<PageResponse>;
 
 /** The scheduler side of POST /api/run: the JobTrigger of the running loop. */
 export interface JobRunner {
@@ -72,7 +85,7 @@ export interface WebServerOptions {
   log: SchedulerLog;
   /** Default: a placeholder document. */
   overview?: OverviewProvider;
-  /** Default: a plain page with the text "flarealoy". */
+  /** Default: a plain page with the text "flarealoy"; every account route is 404. */
   page?: PageRenderer;
   /**
    * The folder, or the folders in search order, that GET /assets/<file> serves from. Default: none,
@@ -92,7 +105,10 @@ export interface WebServer {
 
 const placeholderOverview: OverviewProvider = () => ({ overview: 'not built yet' });
 
-const placeholderPage: PageRenderer = () => htmlDocument('flarealoy', '<h1>flarealoy</h1>\n<form method="post" action="/logout"><button type="submit">Log out</button></form>');
+const placeholderPage: PageRenderer = (_now, route) => ({
+  status: route.page === 'account' ? 404 : 200,
+  html: htmlDocument('flarealoy', '<h1>flarealoy</h1>\n<form method="post" action="/logout"><button type="submit">Log out</button></form>'),
+});
 
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -200,7 +216,24 @@ const JSON_TYPE = 'application/json; charset=utf-8';
 const TEXT = 'text/plain; charset=utf-8';
 
 /** The routes and the methods each one takes. A path not listed is a GET-only 404. */
-const ALLOW: Record<string, string> = { '/': 'GET', '/api/overview': 'GET', '/api/run': 'POST', '/login': 'POST', '/logout': 'POST' };
+const ALLOW: Record<string, string> = { '/': 'GET', '/service': 'GET', '/api/overview': 'GET', '/api/run': 'POST', '/login': 'POST', '/logout': 'POST' };
+
+const ACCOUNT_PATH = /^\/account\/([^/]+)$/;
+
+/** The page route of a URL, or undefined when its path is not a page. */
+function pageRoute(url: URL): PageRoute | undefined {
+  const path = url.pathname;
+  if (path === '/') return { page: 'overview' };
+  if (path === '/service') return { page: 'service' };
+  const match = ACCOUNT_PATH.exec(path);
+  if (match === null) return undefined;
+  try {
+    const accountId = decodeURIComponent(match[1] as string);
+    return { page: 'account', accountId, tab: url.searchParams.get('tab') ?? undefined, range: url.searchParams.get('range') ?? undefined };
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * True when the request comes from this page. A browser sends Origin on every POST from a script;
@@ -314,16 +347,20 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     baseHeaders(res);
-    const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const path = url.pathname;
     const isAsset = path.startsWith('/assets/');
     const allow = ALLOW[path] ?? 'GET';
     if (req.method !== allow) return send(res, 405, TEXT, 'method not allowed\n', { Allow: allow });
     if (isAsset) return asset(res, path.slice('/assets/'.length));
     const at = now();
+    const route = pageRoute(url);
+    if (route !== undefined) {
+      if (!hasSession(req, at.getTime())) return send(res, 200, HTML, pinScreen(), { 'Cache-Control': 'no-store' });
+      const answer = await page(at, route);
+      return send(res, answer.status, HTML, answer.html, { 'Cache-Control': 'no-store' });
+    }
     switch (path) {
-      case '/':
-        if (!hasSession(req, at.getTime())) return send(res, 200, HTML, pinScreen(), { 'Cache-Control': 'no-store' });
-        return send(res, 200, HTML, await page(at), { 'Cache-Control': 'no-store' });
       case '/api/overview':
         if (!hasSession(req, at.getTime())) return send(res, 401, JSON_TYPE, JSON.stringify({ error: 'no session' }), { 'Cache-Control': 'no-store' });
         return send(res, 200, JSON_TYPE, JSON.stringify(await overview(at)), { 'Cache-Control': 'no-store' });

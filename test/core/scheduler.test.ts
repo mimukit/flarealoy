@@ -484,6 +484,11 @@ describe('flarealoy run', () => {
     expect(overview.generatedAt).toBe('2026-11-25T00:00:00.000Z');
     // The heartbeat ran before the probe, so its run is in the service section.
     expect(overview.service.jobs.map((j) => j.job)).toEqual(['core.heartbeat']);
+    // The jobs the loop runs, with the interval of each, for the Schedule column and Run now.
+    expect(overview.service.runnable).toEqual([
+      { name: 'core.heartbeat', interval: '1d' },
+      { name: 'test.probe', interval: '10m' },
+    ]);
     expect(overview.usage.accounts).toEqual([]);
     expect(overview.security.zones).toEqual([]);
   });
@@ -525,9 +530,9 @@ describe('flarealoy run', () => {
       ['/assets/uPlot.min.css', 200, 'text/css; charset=utf-8'],
     ]);
     const page = got[0]?.body ?? '';
-    expect(page).toContain('<main id="overview"');
+    expect(page).toContain('<main id="page" class="page" data-page="overview"');
     expect(page).toContain('Updated 00:00 UTC');
-    expect(page).toContain('No usage data yet');
+    expect(page).toContain('No accounts yet: run flarealoy account add.');
     expect(page).toContain('core.heartbeat');
     expect(got[5]?.body).toContain('uPlot');
   });

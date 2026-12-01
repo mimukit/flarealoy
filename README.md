@@ -56,9 +56,15 @@ Two more variables change `usage.check`. Set them in Dokploy too.
 
 ## The web monitor
 
-`flarealoy run` also serves a web page with the usage of each account, the security state of each zone, the last run of each job and the last sent alerts. The page asks the server for new data every 60 seconds. Open it only from your tailnet, the same way you open the Dokploy panel.
+`flarealoy run` also serves a web monitor with three kinds of pages. Every page has the same header: the brand (a link to the overview), the time of the data, the service status item, the theme toggle and `Log out`. Each page asks the server for new data every 60 seconds. Open the pages only from your tailnet, the same way you open the Dokploy panel.
 
-Each job row in the Service panel has a Run now button. It runs that job at once in the service, as `flarealoy job run <name>` does, and the page shows the new data when the run ends. The button never writes to Cloudflare: `usage.check` and `security.diff` only read, store their results in the database and send their alerts. A click while the job already runs waits for that run, so a job never runs twice at the same time. `security apply --write` and `security restore --write` stay CLI only.
+The overview (`/`) has one Accounts table with one row per account. Each row shows the plan, a meter with the percent of the daily limit for each usage metric (or `no limit`), a Security cell with the zone count and a badge for each zone state that needs action (drift, legacy, error), the time until the limits reset and the time of the newest data. The dot before the account name shows the worst state of the row. The filter box above the table filters the rows by text, and a click on a column header sorts the table. A click on an account opens its page.
+
+The account page (`/account/<account ID>`) has a header with the account state, the plan, the zone count, the reset time and the data time, and three tabs. The Usage tab has one chart for each usage metric, with the limit as a line; the range picker shows today by hour or the highest total of each of the last 7, 30 or 90 days. The Zones tab lists the zones of the account with their check state, the change count, the time of the last check and a link to the zone in the Cloudflare dashboard. The Alerts tab lists the sent alerts of the account.
+
+The service page (`/service`) opens from the service status item in the header. That item has a green dot when the last run of every job is ok, a red dot when one failed, and a grey dot when no job has run. The page has a Jobs table (the job, its schedule such as `every 15 min` or `daily`, the state of its last run, the time of that run and its error) and a table of the last 20 sent alerts, newest first.
+
+Each job row on the service page has a Run now button. It runs that job at once in the service, as `flarealoy job run <name>` does, and the page shows the new data when the run ends. The button never writes to Cloudflare: `usage.check` and `security.diff` only read, store their results in the database and send their alerts. A click while the job already runs waits for that run, so a job never runs twice at the same time. `security apply --write` and `security restore --write` stay CLI only.
 
 | Variable | What it does | Default |
 |----------|--------------|---------|

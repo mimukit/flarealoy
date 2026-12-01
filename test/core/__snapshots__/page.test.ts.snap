@@ -1,5 +1,378 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`account page > renders the Alerts tab 1`] = `
+"<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-shop</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 zone error</span><span class="meta-item">Free plan</span><span class="meta-item">4 zones</span><span class="meta-item">Resets in 6h 5m</span><span class="meta-item"><span class="muted">Data until 17:38 UTC</span></span></p>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=today"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
+</section>
+<section class="panel" aria-labelledby="alerts-title">
+<div class="panel-head-text"><h2 id="alerts-title" class="panel-title">Alerts</h2>
+<p class="panel-subtitle">2 alerts of example-shop among the last 6 sent alerts</p></div>
+<div class="table-wrap">
+<table class="table alerts-table" aria-labelledby="alerts-title">
+<thead><tr>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Time</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14.5 13.5h-13Z"/><path d="M8 6.5v3M8 11.5v.01"/></g></svg><span>Severity</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></g></svg><span>Title</span></th>
+</tr></thead>
+<tbody>
+<tr>
+<td class="nowrap">17:03 UTC</td>
+<td><span class="severity"><span class="dot tone-over" aria-hidden="true"></span><span class="badge tone-over">Critical</span></span></td>
+<td>old.example.com: the check failed: zone not found</td>
+</tr>
+<tr>
+<td class="nowrap">09:00 UTC</td>
+<td><span class="severity"><span class="dot tone-none" aria-hidden="true"></span><span class="badge tone-none">Info</span></span></td>
+<td>example-shop: Hyperdrive queries at 20% of the limit</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>"
+`;
+
+exports[`account page > renders the Usage tab of the redesign mockups 1`] = `
+"<section class="panel page-head has-aside" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-shop</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 zone error</span><span class="meta-item">Free plan</span><span class="meta-item">4 zones</span><span class="meta-item">Resets in 6h 5m</span><span class="meta-item"><span class="muted">Data until 17:38 UTC</span></span></p>
+<details class="range-picker" id="range-picker">
+<summary class="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Today</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></g></svg><span class="visually-hidden">, choose the time range</span></summary>
+<ul class="range-list">
+<li><a class="range-link" href="?tab=usage&#38;range=today" aria-current="true">Today</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=7d">7 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=30d">30 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=90d">90 days</a></li>
+</ul>
+</details>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=today" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
+</section>
+<div class="chart-grid">
+<section class="panel chart-panel" aria-labelledby="metric-0-title">
+<div class="panel-head"><h2 id="metric-0-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.5 3 9h5l-1 5.5L13 7H8Z"/></g></svg><span>Hyperdrive queries</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">20,000 / 100,000 (20%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="0" role="img" aria-label="Hyperdrive queries today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-1-title">
+<div class="panel-head"><h2 id="metric-1-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.1 2.5 4.2"/></g></svg><span>Workers requests</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">5,000 / 100,000 (5%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="1" role="img" aria-label="Workers requests today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-2-title">
+<div class="panel-head"><h2 id="metric-2-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV reads</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 100,000 (0%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="2" role="img" aria-label="KV reads today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-3-title">
+<div class="panel-head"><h2 id="metric-3-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV writes</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">70 / 1,000 (7%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="3" role="img" aria-label="KV writes today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-4-title">
+<div class="panel-head"><h2 id="metric-4-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV deletes</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 1,000 (0%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="4" role="img" aria-label="KV deletes today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-5-title">
+<div class="panel-head"><h2 id="metric-5-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV lists</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 1,000 (0%)</p>
+<div class="chart" data-chart="today" data-account="0" data-metric="5" role="img" aria-label="KV lists today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+</div>"
+`;
+
+exports[`account page > renders the Usage tab on the range 30d 1`] = `
+"<section class="panel page-head has-aside" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-labs</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-warn" aria-hidden="true"></span>1 zone in drift, 1 legacy zone, KV writes at 74%</span><span class="meta-item">Free plan</span><span class="meta-item">3 zones</span><span class="meta-item">Resets in 6h 5m</span><span class="meta-item"><span class="muted">Data until 17:38 UTC</span></span></p>
+<details class="range-picker" id="range-picker">
+<summary class="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>30 days</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></g></svg><span class="visually-hidden">, choose the time range</span></summary>
+<ul class="range-list">
+<li><a class="range-link" href="?tab=usage&#38;range=today">Today</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=7d">7 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=30d" aria-current="true">30 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=90d">90 days</a></li>
+</ul>
+</details>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=30d" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones&#38;range=30d"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts&#38;range=30d"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
+</section>
+<div class="chart-grid">
+<section class="panel chart-panel" aria-labelledby="metric-0-title">
+<div class="panel-head"><h2 id="metric-0-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.5 3 9h5l-1 5.5L13 7H8Z"/></g></svg><span>Hyperdrive queries</span></h2><span class="badge tone-old">Old</span></div>
+<p class="panel-subtitle">1,000 / 100,000 (1%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="0" role="img" aria-label="Hyperdrive queries: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-1-title">
+<div class="panel-head"><h2 id="metric-1-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.1 2.5 4.2"/></g></svg><span>Workers requests</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">2,000 / 100,000 (2%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="1" role="img" aria-label="Workers requests: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-2-title">
+<div class="panel-head"><h2 id="metric-2-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV reads</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 100,000 (0%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="2" role="img" aria-label="KV reads: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-3-title">
+<div class="panel-head"><h2 id="metric-3-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV writes</span></h2><span class="badge tone-warn">Warn</span></div>
+<p class="panel-subtitle">740 / 1,000 (74%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="3" role="img" aria-label="KV writes: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-4-title">
+<div class="panel-head"><h2 id="metric-4-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV deletes</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 1,000 (0%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="4" role="img" aria-label="KV deletes: the highest total of each of the last 30 days and the limit"></div>
+</section>
+<section class="panel chart-panel" aria-labelledby="metric-5-title">
+<div class="panel-head"><h2 id="metric-5-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV lists</span></h2><span class="badge tone-ok">OK</span></div>
+<p class="panel-subtitle">0 / 1,000 (0%)</p>
+<div class="chart" data-chart="daily" data-days="30" data-account="1" data-metric="5" role="img" aria-label="KV lists: the highest total of each of the last 30 days and the limit"></div>
+</section>
+</div>"
+`;
+
+exports[`account page > renders the Zones tab of the redesign mockups 1`] = `
+"<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-shop</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 zone error</span><span class="meta-item">Free plan</span><span class="meta-item">4 zones</span><span class="meta-item">Resets in 6h 5m</span><span class="meta-item"><span class="muted">Data until 17:38 UTC</span></span></p>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=today"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
+</section>
+<section class="panel" aria-labelledby="zones-title">
+<div class="panel-head-text"><h2 id="zones-title" class="panel-title">Zones</h2>
+<p class="panel-subtitle">4 zones of example-shop</p></div>
+<div class="table-wrap">
+<table class="table zones-table" aria-labelledby="zones-title">
+<thead><tr>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c-2 2-2.8 4.2-2.8 6.5s.8 4.5 2.8 6.5c2-2 2.8-4.2 2.8-6.5S10 3.5 8 1.5Z"/></g></svg><span>Zone</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="2.5"/></g></svg><span>State</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13.5v-11M2.5 5 5 2.5 7.5 5M11 2.5v11M8.5 11l2.5 2.5 2.5-2.5"/></g></svg><span>Changes</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Last check</span></th>
+</tr></thead>
+<tbody>
+<tr>
+<td><span class="zone-name"><span class="dot tone-ok" aria-hidden="true"></span><span>example.com</span><a class="external-link" href="https://dash.cloudflare.com/acc-0001/example.com" target="_blank" rel="noopener noreferrer" aria-label="Open example.com in the Cloudflare dashboard"><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></td>
+<td><span class="badge tone-ok">In sync</span></td>
+<td>0</td>
+<td class="nowrap">03:00 UTC</td>
+</tr>
+<tr>
+<td><span class="zone-name"><span class="dot tone-warn" aria-hidden="true"></span><span>shop.example.com</span><a class="external-link" href="https://dash.cloudflare.com/acc-0001/shop.example.com" target="_blank" rel="noopener noreferrer" aria-label="Open shop.example.com in the Cloudflare dashboard"><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></td>
+<td><span class="badge tone-warn">Drift</span></td>
+<td>2</td>
+<td class="nowrap">03:00 UTC</td>
+</tr>
+<tr>
+<td><span class="zone-name"><span class="dot tone-warn" aria-hidden="true"></span><span>api.example.com</span><a class="external-link" href="https://dash.cloudflare.com/acc-0001/api.example.com" target="_blank" rel="noopener noreferrer" aria-label="Open api.example.com in the Cloudflare dashboard"><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span></td>
+<td><span class="badge tone-warn">Drift</span></td>
+<td>2</td>
+<td class="nowrap">03:00 UTC</td>
+</tr>
+<tr>
+<td><span class="zone-name"><span class="dot tone-over" aria-hidden="true"></span><span>old.example.com</span><a class="external-link" href="https://dash.cloudflare.com/acc-0001/old.example.com" target="_blank" rel="noopener noreferrer" aria-label="Open old.example.com in the Cloudflare dashboard"><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span><span class="zone-error">zone not found</span></td>
+<td><span class="badge tone-over">Error</span></td>
+<td><span class="muted">—</span></td>
+<td class="nowrap">03:00 UTC</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>"
+`;
+
+exports[`overview page > renders the Accounts panel of the redesign mockups 1`] = `
+"<section class="panel" aria-labelledby="accounts-title">
+<div class="panel-head"><h2 id="accounts-title" class="panel-title">Accounts</h2>
+<label class="filter"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></g></svg><span class="visually-hidden">Filter the accounts</span><input id="accounts-filter" type="search" placeholder="Filter…" autocomplete="off" spellcheck="false"></label></div>
+<div class="table-wrap">
+<table class="table accounts-table" id="accounts-table" aria-labelledby="accounts-title">
+<thead><tr>
+<th scope="col" data-sort-type="text"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Account</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 2.5v5l7 7 6-6-7-7h-5Z"/><circle cx="5" cy="5" r="1"/></g></svg><span>Plan</span></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.5 3 9h5l-1 5.5L13 7H8Z"/></g></svg><span>Hyperdrive</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.1 2.5 4.2"/></g></svg><span>Workers</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV reads</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV writes</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV deletes</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV lists</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 2.5 3.5v4c0 3.3 2.3 6 5.5 7 3.2-1 5.5-3.7 5.5-7v-4Z"/><path d="m5.5 8 1.8 1.8L10.5 6.5"/></g></svg><span>Security</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 1.5V4.5H10.5"/></g></svg><span>Resets in</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></g></svg><span>Data until</span></th>
+</tr></thead>
+<tbody>
+<tr data-index="0" data-filter="example-shop free">
+<td data-sort="example-shop"><a class="account-link" href="/account/acc-0001"><span class="dot tone-over" aria-hidden="true"></span><span class="account-name">example-shop</span><span class="visually-hidden"> (error or over a limit)</span></a></td>
+<td>Free</td>
+<td class="meter-cell" data-sort="20"><span class="meter-value">20%</span><progress class="meter tone-ok" max="100" value="20" aria-label="Hyperdrive queries: 20% of the limit">20%</progress></td>
+<td class="meter-cell" data-sort="5"><span class="meter-value">5%</span><progress class="meter tone-ok" max="100" value="5" aria-label="Workers requests: 5% of the limit">5%</progress></td>
+<td class="meter-cell" data-sort="0"><span class="meter-value">0%</span><progress class="meter tone-ok" max="100" value="0" aria-label="KV reads: 0% of the limit">0%</progress></td>
+<td class="meter-cell" data-sort="7"><span class="meter-value">7%</span><progress class="meter tone-ok" max="100" value="7" aria-label="KV writes: 7% of the limit">7%</progress></td>
+<td class="meter-cell" data-sort="0"><span class="meter-value">0%</span><progress class="meter tone-ok" max="100" value="0" aria-label="KV deletes: 0% of the limit">0%</progress></td>
+<td class="meter-cell" data-sort="0"><span class="meter-value">0%</span><progress class="meter tone-ok" max="100" value="0" aria-label="KV lists: 0% of the limit">0%</progress></td>
+<td data-sort="1002"><span class="security">4 zones<span class="badge tone-warn">2 drift</span><span class="badge tone-over">1 error</span></span></td>
+<td class="nowrap">6h 5m</td>
+<td><span class="nowrap">17:38 UTC</span></td>
+</tr>
+<tr data-index="1" data-filter="example-labs free">
+<td data-sort="example-labs"><a class="account-link" href="/account/acc-0002"><span class="dot tone-warn" aria-hidden="true"></span><span class="account-name">example-labs</span><span class="visually-hidden"> (needs attention)</span></a></td>
+<td>Free</td>
+<td class="meter-cell" data-sort="1"><span class="meter-value muted">1%<span class="visually-hidden"> (old data)</span></span><progress class="meter tone-old" max="100" value="1" aria-label="Hyperdrive queries: 1% of the limit, old data">1%</progress></td>
+<td class="meter-cell" data-sort="2"><span class="meter-value">2%</span><progress class="meter tone-ok" max="100" value="2" aria-label="Workers requests: 2% of the limit">2%</progress></td>
+<td class="meter-cell" data-sort="0"><span class="meter-value">0%</span><progress class="meter tone-ok" max="100" value="0" aria-label="KV reads: 0% of the limit">0%</progress></td>
+<td class="meter-cell" data-sort="74"><span class="meter-value">74%</span><progress class="meter tone-warn" max="100" value="74" aria-label="KV writes: 74% of the limit">74%</progress></td>
+<td class="meter-cell" data-sort="0"><span class="meter-value">0%</span><progress class="meter tone-ok" max="100" value="0" aria-label="KV deletes: 0% of the limit">0%</progress></td>
+<td class="meter-cell" data-sort="0"><span class="meter-value">0%</span><progress class="meter tone-ok" max="100" value="0" aria-label="KV lists: 0% of the limit">0%</progress></td>
+<td data-sort="2"><span class="security">3 zones<span class="badge tone-warn">1 drift</span><span class="badge tone-warn">1 legacy</span></span></td>
+<td class="nowrap">6h 5m</td>
+<td><span class="nowrap">17:38 UTC</span></td>
+</tr>
+<tr data-index="2" data-filter="example-studio paid">
+<td data-sort="example-studio"><a class="account-link" href="/account/acc-0003"><span class="dot tone-ok" aria-hidden="true"></span><span class="account-name">example-studio</span><span class="visually-hidden"> (all ok)</span></a></td>
+<td>Paid</td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td class="meter-cell" data-sort="1"><span class="meter-value">1%</span><progress class="meter tone-ok" max="100" value="1" aria-label="Workers requests: 1% of the limit">1%</progress></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="0"><span class="security">2 zones<span class="muted">all in sync</span></span></td>
+<td class="nowrap">6h 5m</td>
+<td><span class="nowrap">17:38 UTC</span></td>
+</tr>
+</tbody>
+<tfoot id="accounts-no-match" hidden><tr><td class="empty" colspan="11">No account matches the filter.</td></tr></tfoot>
+</table>
+</div>
+<p class="empty table-note">1 zone is not shown: no account in this table has its account ID.</p>
+</section>"
+`;
+
+exports[`page render snapshots > renders the account page in the shared shell 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>example-blog · flarealoy</title>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/uPlot.min.css">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/uPlot.iife.min.js" defer></script>
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<header class="top">
+<div class="top-inner">
+<a class="brand" href="/">flarealoy</a>
+<span class="top-rule" aria-hidden="true"></span>
+<span id="updated" class="updated">Updated 14:32 UTC</span>
+<span id="poll-status" class="poll-status" role="status"></span>
+<span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: 1 job failed"><span class="dot tone-over" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: 1 job failed</span></a>
+<span class="top-rule" aria-hidden="true"></span>
+<button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
+<svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+</button>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
+</span>
+</div>
+</header>
+<main id="page" class="page" data-page="account" data-account="acc-0002">
+<section class="panel page-head has-aside" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-blog</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-warn" aria-hidden="true"></span>1 zone in drift, 1 legacy zone, KV reads at 96%</span><span class="meta-item">Free plan</span><span class="meta-item">2 zones</span><span class="meta-item">Resets in 9h 28m</span><span class="meta-item"><span class="muted">Data until 14:30 UTC</span></span></p>
+<details class="range-picker" id="range-picker">
+<summary class="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Today</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></g></svg><span class="visually-hidden">, choose the time range</span></summary>
+<ul class="range-list">
+<li><a class="range-link" href="?tab=usage&#38;range=today" aria-current="true">Today</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=7d">7 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=30d">30 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=90d">90 days</a></li>
+</ul>
+</details>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=today" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+</nav>
+</section>
+<div class="chart-grid">
+<section class="panel chart-panel" aria-labelledby="metric-0-title">
+<div class="panel-head"><h2 id="metric-0-title" class="panel-title"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV reads</span></h2><span class="badge tone-warn">Warn</span></div>
+<p class="panel-subtitle">480,000 / 500,000 (96%)</p>
+<div class="chart" data-chart="today" data-account="1" data-metric="0" role="img" aria-label="KV reads today by hour UTC, with the last 7 days and the limit"></div>
+</section>
+</div>
+</main>
+<script type="application/json" id="overview-data">…</script>
+</body>
+</html>
+"
+`;
+
+exports[`page render snapshots > renders the not-found page in the shared shell 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Not found · flarealoy</title>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/uPlot.min.css">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/uPlot.iife.min.js" defer></script>
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<header class="top">
+<div class="top-inner">
+<a class="brand" href="/">flarealoy</a>
+<span class="top-rule" aria-hidden="true"></span>
+<span id="updated" class="updated">Updated 14:32 UTC</span>
+<span id="poll-status" class="poll-status" role="status"></span>
+<span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: 1 job failed"><span class="dot tone-over" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: 1 job failed</span></a>
+<span class="top-rule" aria-hidden="true"></span>
+<button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
+<svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+</button>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
+</span>
+</div>
+</header>
+<main id="page" class="page" data-page="not-found" data-account="">
+<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">Page not found</h1>
+<p class="empty">No page or account has this address. <a href="/">Go to the overview</a></p>
+</section>
+</main>
+<script type="application/json" id="overview-data">…</script>
+</body>
+</html>
+"
+`;
+
 exports[`page render snapshots > renders the page of an empty database 1`] = `
 "<!doctype html>
 <html lang="en">
@@ -17,37 +390,26 @@ exports[`page render snapshots > renders the page of an empty database 1`] = `
 <body>
 <header class="top">
 <div class="top-inner">
-<span class="brand">flarealoy</span>
+<a class="brand" href="/">flarealoy</a>
 <span class="top-rule" aria-hidden="true"></span>
 <span id="updated" class="updated">Updated 14:32 UTC</span>
 <span id="poll-status" class="poll-status" role="status"></span>
 <span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: no job has run yet"><span class="dot tone-none" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: no job has run yet</span></a>
+<span class="top-rule" aria-hidden="true"></span>
 <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
 <svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
 <svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
 </button>
-<form method="post" action="/logout"><button class="button" type="submit">Log out</button></form>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
 </span>
 </div>
 </header>
-<main id="overview" class="overview">
-<section class="section" aria-labelledby="usage-title">
-<h2 id="usage-title">Usage</h2>
-<p class="empty">No usage data yet: no account is set up, so usage.check has nothing to read.</p>
-</section>
-<div class="columns">
-<section class="panel" aria-labelledby="zones-title">
-<h2 id="zones-title">Zones (Security)</h2>
-<p class="empty">No zones yet: no zone is managed.</p>
-</section>
-<section class="panel" aria-labelledby="service-title">
-<h2 id="service-title">Service</h2>
-<p class="empty">No job has run yet.</p>
-</section>
-</div>
-<section class="panel" aria-labelledby="alerts-title">
-<h2 id="alerts-title">Recent alerts</h2>
-<p class="empty">No alerts sent yet.</p>
+<main id="page" class="page" data-page="overview" data-account="">
+<section class="panel" aria-labelledby="accounts-title">
+<div class="panel-head"><h2 id="accounts-title" class="panel-title">Accounts</h2></div>
+<p class="empty">No accounts yet: run flarealoy account add.</p>
 </section>
 </main>
 <script type="application/json" id="overview-data">{"generatedAt":"2026-12-01T14:32:00.000Z","usage":{"accounts":[]},"security":{"zones":[]},"service":{"jobs":[],"alerts":[],"runnable":[]}}</script>
@@ -73,159 +435,321 @@ exports[`page render snapshots > renders the page with data in every state 1`] =
 <body>
 <header class="top">
 <div class="top-inner">
-<span class="brand">flarealoy</span>
+<a class="brand" href="/">flarealoy</a>
 <span class="top-rule" aria-hidden="true"></span>
 <span id="updated" class="updated">Updated 14:32 UTC</span>
 <span id="poll-status" class="poll-status" role="status"></span>
 <span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: 1 job failed"><span class="dot tone-over" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: 1 job failed</span></a>
+<span class="top-rule" aria-hidden="true"></span>
 <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
 <svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
 <svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
 </button>
-<form method="post" action="/logout"><button class="button" type="submit">Log out</button></form>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
 </span>
 </div>
 </header>
-<main id="overview" class="overview">
-<section class="section" aria-labelledby="usage-title">
-<h2 id="usage-title">Usage</h2>
-<div class="cards">
-<article class="card tone-ok">
-<header class="card-head"><h3 class="card-title">example-shop</h3><span class="badge tone-ok">OK</span><p class="resets muted">resets in <strong>9h 28m</strong></p></header>
-<div class="metric tone-ok">
-<div class="metric-head"><h4 class="metric-name">Workers requests</h4><span class="badge tone-ok">OK</span></div>
-<p class="metric-count">61,200 / 100,000 <span class="muted">(61%)</span></p>
-<div class="chart chart-today" data-chart="today" data-account="0" data-metric="0" role="img" aria-label="Workers requests: today, the last 7 days and the limit, by hour UTC"></div>
-<div class="bar-row"><progress class="bar tone-ok" max="100" value="61" aria-label="Workers requests: 61% of the limit">61%</progress><span class="bar-value">61%</span></div><p class="data-until muted">data until 14:30 UTC</p>
+<main id="page" class="page" data-page="overview" data-account="">
+<section class="panel" aria-labelledby="accounts-title">
+<div class="panel-head"><h2 id="accounts-title" class="panel-title">Accounts</h2>
+<label class="filter"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></g></svg><span class="visually-hidden">Filter the accounts</span><input id="accounts-filter" type="search" placeholder="Filter…" autocomplete="off" spellcheck="false"></label></div>
+<div class="table-wrap">
+<table class="table accounts-table" id="accounts-table" aria-labelledby="accounts-title">
+<thead><tr>
+<th scope="col" data-sort-type="text"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Account</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 2.5v5l7 7 6-6-7-7h-5Z"/><circle cx="5" cy="5" r="1"/></g></svg><span>Plan</span></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.5 3 9h5l-1 5.5L13 7H8Z"/></g></svg><span>Hyperdrive</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.1 2.5 4.2"/></g></svg><span>Workers</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV reads</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV writes</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV deletes</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/></g></svg><span>KV lists</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col" data-sort-type="number"><button class="sort-button" type="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 2.5 3.5v4c0 3.3 2.3 6 5.5 7 3.2-1 5.5-3.7 5.5-7v-4Z"/><path d="m5.5 8 1.8 1.8L10.5 6.5"/></g></svg><span>Security</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/></g></svg><span class="visually-hidden">, sort</span></button></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 1.5V4.5H10.5"/></g></svg><span>Resets in</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></g></svg><span>Data until</span></th>
+</tr></thead>
+<tbody>
+<tr data-index="0" data-filter="example-shop free">
+<td data-sort="example-shop"><a class="account-link" href="/account/acc-0001"><span class="dot tone-ok" aria-hidden="true"></span><span class="account-name">example-shop</span><span class="visually-hidden"> (all ok)</span></a></td>
+<td>Free</td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td class="meter-cell" data-sort="61"><span class="meter-value">61%</span><progress class="meter tone-ok" max="100" value="61" aria-label="Workers requests: 61% of the limit">61%</progress></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no data</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="0"><span class="security">1 zone<span class="muted">all in sync</span></span></td>
+<td class="nowrap">9h 28m</td>
+<td><span class="nowrap">14:30 UTC</span></td>
+</tr>
+<tr data-index="1" data-filter="example-blog free">
+<td data-sort="example-blog"><a class="account-link" href="/account/acc-0002"><span class="dot tone-warn" aria-hidden="true"></span><span class="account-name">example-blog</span><span class="visually-hidden"> (needs attention)</span></a></td>
+<td>Free</td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td class="meter-cell" data-sort="96"><span class="meter-value">96%</span><progress class="meter tone-warn" max="100" value="96" aria-label="KV reads: 96% of the limit">96%</progress></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="2"><span class="security">2 zones<span class="badge tone-warn">1 drift</span><span class="badge tone-warn">1 legacy</span></span></td>
+<td class="nowrap">9h 28m</td>
+<td><span class="nowrap">14:30 UTC</span></td>
+</tr>
+<tr data-index="2" data-filter="example-api free">
+<td data-sort="example-api"><a class="account-link" href="/account/acc-0003"><span class="dot tone-over" aria-hidden="true"></span><span class="account-name">example-api</span><span class="visually-hidden"> (error or over a limit)</span></a></td>
+<td>Free</td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td class="meter-cell" data-sort="125"><span class="meter-value">125%</span><progress class="meter tone-over" max="100" value="100" aria-label="Workers requests: 125% of the limit">125%</progress></td>
+<td class="meter-cell" data-sort="28"><span class="meter-value muted">28%<span class="visually-hidden"> (old data)</span></span><progress class="meter tone-old" max="100" value="28" aria-label="KV reads: 28% of the limit, old data">28%</progress></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="1000"><span class="security">1 zone<span class="badge tone-over">1 error</span></span></td>
+<td class="nowrap">9h 28m</td>
+<td><span class="nowrap">14:30 UTC</span></td>
+</tr>
+<tr data-index="3" data-filter="example-old free">
+<td data-sort="example-old"><a class="account-link" href="/account/acc-0004"><span class="dot tone-none" aria-hidden="true"></span><span class="account-name">example-old</span><span class="visually-hidden"> (no data)</span></a></td>
+<td>Free</td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td class="meter-cell" data-sort="0"><span class="meter-value muted">0%<span class="visually-hidden"> (old data)</span></span><progress class="meter tone-old" max="100" value="0" aria-label="Workers requests: 0% of the limit, old data">0%</progress></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no zones</span></td>
+<td class="nowrap">9h 28m</td>
+<td><span class="nowrap">2026-11-30</span> <span class="nowrap">09:00 UTC</span></td>
+</tr>
+<tr data-index="4" data-filter="example-paid paid">
+<td data-sort="example-paid"><a class="account-link" href="/account/acc-0005"><span class="dot tone-none" aria-hidden="true"></span><span class="account-name">example-paid</span><span class="visually-hidden"> (no data)</span></a></td>
+<td>Paid</td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no zones</span></td>
+<td class="nowrap">9h 28m</td>
+<td><span class="muted">—</span></td>
+</tr>
+<tr data-index="5" data-filter="example-nolimit paid">
+<td data-sort="example-nolimit"><a class="account-link" href="/account/acc-0006"><span class="dot tone-none" aria-hidden="true"></span><span class="account-name">example-nolimit</span><span class="visually-hidden"> (no data)</span></a></td>
+<td>Paid</td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no limit</span></td>
+<td data-sort="-1"><span class="muted">no zones</span></td>
+<td class="nowrap">9h 28m</td>
+<td><span class="nowrap">14:30 UTC</span></td>
+</tr>
+</tbody>
+<tfoot id="accounts-no-match" hidden><tr><td class="empty" colspan="11">No account matches the filter.</td></tr></tfoot>
+</table>
 </div>
-<p class="metric metric-nodata is-stale"><span class="metric-name">KV writes</span> <span class="muted">limit 1,000, no data yet</span></p>
-</article>
-<article class="card tone-warn">
-<header class="card-head"><h3 class="card-title">example-blog</h3><span class="badge tone-warn">Near limit</span><p class="resets muted">resets in <strong>9h 28m</strong></p></header>
-<div class="metric tone-warn">
-<div class="metric-head"><h4 class="metric-name">KV reads</h4><span class="badge tone-warn">Near limit</span></div>
-<p class="metric-count">480,000 / 500,000 <span class="muted">(96%)</span></p>
-<div class="chart chart-today" data-chart="today" data-account="1" data-metric="0" role="img" aria-label="KV reads: today, the last 7 days and the limit, by hour UTC"></div>
-<div class="bar-row"><progress class="bar tone-warn" max="100" value="96" aria-label="KV reads: 96% of the limit">96%</progress><span class="bar-value">96%</span></div><p class="data-until muted">data until 14:30 UTC</p>
-</div>
-</article>
-<article class="card tone-over">
-<header class="card-head"><h3 class="card-title">example-api</h3><span class="badge tone-over">Over limit</span><p class="resets muted">resets in <strong>9h 28m</strong></p></header>
-<div class="metric tone-over">
-<div class="metric-head"><h4 class="metric-name">Workers requests</h4><span class="badge tone-over">Over limit</span></div>
-<p class="metric-count">125,000 / 100,000 <span class="muted">(125%)</span></p>
-<div class="chart chart-today" data-chart="today" data-account="2" data-metric="0" role="img" aria-label="Workers requests: today, the last 7 days and the limit, by hour UTC"></div>
-<div class="bar-row"><progress class="bar tone-over" max="100" value="100" aria-label="Workers requests: 125% of the limit">125%</progress><span class="bar-value">125%</span></div><p class="data-until muted">data until 14:30 UTC</p>
-</div>
-<div class="metric tone-old is-stale">
-<div class="metric-head"><h4 class="metric-name">KV reads</h4><span class="badge tone-old">OK</span><span class="badge tone-old">old data</span></div>
-<p class="metric-count">28,000 / 100,000 <span class="muted">(28%)</span></p>
-<div class="chart chart-today" data-chart="today" data-account="2" data-metric="1" role="img" aria-label="KV reads: today, the last 7 days and the limit, by hour UTC"></div>
-<div class="bar-row"><progress class="bar tone-old" max="100" value="28" aria-label="KV reads: 28% of the limit">28%</progress><span class="bar-value">28%</span></div><p class="data-until muted">data until 13:30 UTC</p>
-</div>
-</article>
-<article class="card tone-old is-stale">
-<header class="card-head"><h3 class="card-title">example-old</h3><span class="badge tone-old">OK</span><span class="badge tone-old">old data</span><p class="resets muted">resets in <strong>9h 28m</strong></p></header>
-<div class="metric tone-old is-stale">
-<div class="metric-head"><h4 class="metric-name">Workers requests</h4><span class="badge tone-old">OK</span></div>
-<p class="metric-count">0 / 100,000 <span class="muted">(0%)</span></p>
-<p class="chart-empty">No samples today or in the last 7 days.</p>
-<div class="bar-row"><progress class="bar tone-old" max="100" value="0" aria-label="Workers requests: 0% of the limit">0%</progress><span class="bar-value">0%</span></div><p class="data-until muted">data until 2026-11-30 09:00 UTC</p>
-</div>
-</article>
-<article class="card tone-none">
-<header class="card-head"><h3 class="card-title">example-paid</h3><span class="badge tone-none">No limit</span></header>
-<p class="empty">No limits to watch: the paid plan has no limit and no override.</p>
-</article>
-<article class="card tone-none">
-<header class="card-head"><h3 class="card-title">example-nolimit</h3><span class="badge tone-none">No limit</span><p class="resets muted">resets in <strong>9h 28m</strong></p></header>
-<div class="metric tone-none">
-<div class="metric-head"><h4 class="metric-name">KV reads</h4><span class="badge tone-none">No limit</span></div>
-<p class="metric-count">1,200 <span class="muted">(no limit)</span></p>
-<div class="chart chart-today" data-chart="today" data-account="5" data-metric="0" role="img" aria-label="KV reads: today, the last 7 days and the limit, by hour UTC"></div>
-<p class="data-until muted">data until 14:30 UTC</p>
-</div>
-</article>
-</div>
-</section>
-<section class="panel" aria-labelledby="history-title">
-<h2 id="history-title">Daily highest total (90 days)</h2>
-<div class="history-grid">
-<figure class="history">
-<figcaption>example-shop: Workers requests</figcaption>
-<div class="chart chart-daily" data-chart="daily" data-account="0" data-metric="0" role="img" aria-label="example-shop, Workers requests: the highest total of each of the last 90 days"></div>
-</figure>
-<figure class="history">
-<figcaption>example-blog: KV reads</figcaption>
-<div class="chart chart-daily" data-chart="daily" data-account="1" data-metric="0" role="img" aria-label="example-blog, KV reads: the highest total of each of the last 90 days"></div>
-</figure>
-<figure class="history">
-<figcaption>example-api: Workers requests</figcaption>
-<div class="chart chart-daily" data-chart="daily" data-account="2" data-metric="0" role="img" aria-label="example-api, Workers requests: the highest total of each of the last 90 days"></div>
-</figure>
-<figure class="history">
-<figcaption>example-api: KV reads</figcaption>
-<div class="chart chart-daily" data-chart="daily" data-account="2" data-metric="1" role="img" aria-label="example-api, KV reads: the highest total of each of the last 90 days"></div>
-</figure>
-<figure class="history">
-<figcaption>example-old: Workers requests</figcaption>
-<div class="chart chart-daily" data-chart="daily" data-account="3" data-metric="0" role="img" aria-label="example-old, Workers requests: the highest total of each of the last 90 days"></div>
-</figure>
-<figure class="history">
-<figcaption>example-nolimit: KV reads</figcaption>
-<div class="chart chart-daily" data-chart="daily" data-account="5" data-metric="0" role="img" aria-label="example-nolimit, KV reads: the highest total of each of the last 90 days"></div>
-</figure>
-</div>
-</section>
-<div class="columns">
-<section class="panel" aria-labelledby="zones-title">
-<h2 id="zones-title">Zones (Security)</h2>
-<ul class="rows">
-<li class="row">
-<div class="row-main"><a href="https://dash.cloudflare.com/acc-0001/example.com" target="_blank" rel="noopener noreferrer"><span class="zone-name">example.com</span><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden"> (opens the Cloudflare dashboard in a new tab)</span></a><span class="muted row-sub">example-shop</span></div><span class="badge tone-ok">In sync</span><span class="row-time muted">checked 03:00 UTC</span>
-</li>
-<li class="row">
-<div class="row-main"><a href="https://dash.cloudflare.com/acc-0002/example.org" target="_blank" rel="noopener noreferrer"><span class="zone-name">example.org</span><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden"> (opens the Cloudflare dashboard in a new tab)</span></a><span class="muted row-sub">example-blog</span></div><span class="badge tone-warn">Drift</span> <span class="muted">2 changes</span><span class="row-time muted">checked 03:00 UTC</span>
-</li>
-<li class="row">
-<div class="row-main"><a href="https://dash.cloudflare.com/acc-0002/legacy.example.org" target="_blank" rel="noopener noreferrer"><span class="zone-name">legacy.example.org</span><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden"> (opens the Cloudflare dashboard in a new tab)</span></a><span class="muted row-sub">example-blog</span></div><span class="badge tone-warn">Legacy</span> <span class="muted">1 change</span><span class="row-time muted">checked 2026-11-30 03:00 UTC</span>
-</li>
-<li class="row">
-<div class="row-main"><a href="https://dash.cloudflare.com/acc-0003/shop.example.net" target="_blank" rel="noopener noreferrer"><span class="zone-name">shop.example.net</span><svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden"> (opens the Cloudflare dashboard in a new tab)</span></a><span class="muted row-sub">example-api</span></div><span class="badge tone-over">Error</span><span class="row-time muted">checked 03:00 UTC</span>
-<p class="row-error">zone not found</p>
-</li>
-<li class="row">
-<div class="row-main"><span class="zone-name">new.example.net</span></div><span class="badge tone-none">Never checked</span><span class="row-time muted">not checked yet</span>
-</li>
-</ul>
-</section>
-<section class="panel" aria-labelledby="service-title">
-<h2 id="service-title">Service</h2>
-<ul class="rows">
-<li class="row">
-<div class="row-main"><span class="job-name">core.heartbeat</span></div><span class="badge tone-ok">ok</span><span class="row-time muted">00:00 UTC</span>
-</li>
-<li class="row">
-<div class="row-main"><span class="job-name">security.diff</span></div><span class="badge tone-ok">ok</span><span class="row-time muted">03:00 UTC</span><button class="button button-small" type="button" data-run-job="security.diff" aria-label="Run security.diff now">Run now</button>
-</li>
-<li class="row">
-<div class="row-main"><span class="job-name">usage.check</span></div><span class="badge tone-over">failed</span><span class="row-time muted">14:30 UTC</span><button class="button button-small" type="button" data-run-job="usage.check" aria-label="Run usage.check now">Run now</button>
-<p class="row-error">Request timed out</p>
-</li>
-</ul>
-</section>
-</div>
-<section class="panel" aria-labelledby="alerts-title">
-<h2 id="alerts-title">Recent alerts</h2>
-<ul class="rows">
-<li class="row alert-row"><span class="row-time muted">14:30 UTC</span><span class="badge tone-over">critical</span><span class="alert-title">example-api: Workers requests at the limit</span></li>
-<li class="row alert-row"><span class="row-time muted">03:00 UTC</span><span class="badge tone-warn">warning</span><span class="alert-title">example.org: drift found</span></li>
-<li class="row alert-row"><span class="row-time muted">2026-11-30 00:00 UTC</span><span class="badge tone-ok">info</span><span class="alert-title">core.heartbeat</span></li>
-</ul>
+<p class="empty table-note">1 zone is not shown: no account in this table has its account ID.</p>
 </section>
 </main>
-<script type="application/json" id="overview-data">{"generatedAt":"2026-12-01T14:32:00.000Z","usage":{"accounts":[{"accountId":"acc-0001","label":"example-shop","plan":"free","state":"ok","metrics":[{"metric":"workers_requests","label":"Workers requests","used":61200,"limit":100000,"overridden":false,"percent":61,"state":"ok","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":61200}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":61200}]},{"metric":"kv_writes","label":"KV writes","used":0,"limit":1000,"overridden":false,"percent":0,"state":"ok","sampledAt":null,"dataUntil":null,"stale":true,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[]},"lastDays":[],"daily":[]}]},{"accountId":"acc-0002","label":"example-blog","plan":"free","state":"warn","metrics":[{"metric":"kv_reads","label":"KV reads","used":480000,"limit":500000,"overridden":false,"percent":96,"state":"warn","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":480000}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":480000}]}]},{"accountId":"acc-0003","label":"example-api","plan":"free","state":"over","metrics":[{"metric":"workers_requests","label":"Workers requests","used":125000,"limit":100000,"overridden":false,"percent":125,"state":"over","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":125000}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":125000}]},{"metric":"kv_reads","label":"KV reads","used":28000,"limit":100000,"overridden":false,"percent":28,"state":"ok","sampledAt":"2026-12-01T13:30:05.000Z","dataUntil":"2026-12-01T13:30:00.000Z","stale":true,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":28000}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":28000}]}]},{"accountId":"acc-0004","label":"example-old","plan":"free","state":"ok","metrics":[{"metric":"workers_requests","label":"Workers requests","used":0,"limit":100000,"overridden":false,"percent":0,"state":"ok","sampledAt":"2026-11-30T09:00:05.000Z","dataUntil":"2026-11-30T09:00:00.000Z","stale":true,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[]},"lastDays":[],"daily":[{"day":"2026-11-30","used":9000}]}]},{"accountId":"acc-0005","label":"example-paid","plan":"paid","state":"none","metrics":[]},{"accountId":"acc-0006","label":"example-nolimit","plan":"paid","state":"none","metrics":[{"metric":"kv_reads","label":"KV reads","used":1200,"limit":null,"overridden":false,"percent":null,"state":"none","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":1200}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":1200}]}]}]},"security":{"zones":[{"name":"example.com","zoneId":"zone-0001","accountId":"acc-0001","account":"example-shop","state":"in sync","changes":0,"error":null,"checkedAt":"2026-12-01T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0001/example.com"},{"name":"example.org","zoneId":"zone-0002","accountId":"acc-0002","account":"example-blog","state":"drift","changes":2,"error":null,"checkedAt":"2026-12-01T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0002/example.org"},{"name":"legacy.example.org","zoneId":"zone-0003","accountId":"acc-0002","account":"example-blog","state":"legacy","changes":1,"error":null,"checkedAt":"2026-11-30T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0002/legacy.example.org"},{"name":"shop.example.net","zoneId":"zone-0004","accountId":"acc-0003","account":"example-api","state":"error","changes":null,"error":"zone not found","checkedAt":"2026-12-01T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0003/shop.example.net"},{"name":"new.example.net","zoneId":"zone-0005","accountId":null,"account":null,"state":"never checked","changes":null,"error":null,"checkedAt":null,"url":null}]},"service":{"jobs":[{"job":"core.heartbeat","startedAt":"2026-12-01T00:00:00.000Z","finishedAt":"2026-12-01T00:00:00.000Z","status":"ok","error":null},{"job":"security.diff","startedAt":"2026-12-01T03:00:00.000Z","finishedAt":"2026-12-01T03:00:04.000Z","status":"ok","error":null},{"job":"usage.check","startedAt":"2026-12-01T14:30:00.000Z","finishedAt":"2026-12-01T14:30:30.000Z","status":"error","error":"Request timed out"}],"alerts":[{"title":"example-api: Workers requests at the limit","severity":"critical","sentAt":"2026-12-01T14:30:31.000Z"},{"title":"example.org: drift found","severity":"warning","sentAt":"2026-12-01T03:00:04.000Z"},{"title":"core.heartbeat","severity":"info","sentAt":"2026-11-30T00:00:00.000Z"}],"runnable":["security.diff","usage.check"]}}</script>
+<script type="application/json" id="overview-data">{"generatedAt":"2026-12-01T14:32:00.000Z","usage":{"accounts":[{"accountId":"acc-0001","label":"example-shop","plan":"free","state":"ok","metrics":[{"metric":"workers.requests","label":"Workers requests","used":61200,"limit":100000,"overridden":false,"percent":61,"state":"ok","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":61200}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":61200}]},{"metric":"kv.writes","label":"KV writes","used":0,"limit":1000,"overridden":false,"percent":0,"state":"ok","sampledAt":null,"dataUntil":null,"stale":true,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[]},"lastDays":[],"daily":[]}]},{"accountId":"acc-0002","label":"example-blog","plan":"free","state":"warn","metrics":[{"metric":"kv.reads","label":"KV reads","used":480000,"limit":500000,"overridden":false,"percent":96,"state":"warn","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":480000}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":480000}]}]},{"accountId":"acc-0003","label":"example-api","plan":"free","state":"over","metrics":[{"metric":"workers.requests","label":"Workers requests","used":125000,"limit":100000,"overridden":false,"percent":125,"state":"over","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":125000}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":125000}]},{"metric":"kv.reads","label":"KV reads","used":28000,"limit":100000,"overridden":false,"percent":28,"state":"ok","sampledAt":"2026-12-01T13:30:05.000Z","dataUntil":"2026-12-01T13:30:00.000Z","stale":true,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":28000}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":28000}]}]},{"accountId":"acc-0004","label":"example-old","plan":"free","state":"ok","metrics":[{"metric":"workers.requests","label":"Workers requests","used":0,"limit":100000,"overridden":false,"percent":0,"state":"ok","sampledAt":"2026-11-30T09:00:05.000Z","dataUntil":"2026-11-30T09:00:00.000Z","stale":true,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[]},"lastDays":[],"daily":[{"day":"2026-11-30","used":9000}]}]},{"accountId":"acc-0005","label":"example-paid","plan":"paid","state":"none","metrics":[]},{"accountId":"acc-0006","label":"example-nolimit","plan":"paid","state":"none","metrics":[{"metric":"kv.reads","label":"KV reads","used":1200,"limit":null,"overridden":false,"percent":null,"state":"none","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":1200}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":1200}]}]}]},"security":{"zones":[{"name":"example.com","zoneId":"zone-0001","accountId":"acc-0001","account":"example-shop","state":"in sync","changes":0,"error":null,"checkedAt":"2026-12-01T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0001/example.com"},{"name":"example.org","zoneId":"zone-0002","accountId":"acc-0002","account":"example-blog","state":"drift","changes":2,"error":null,"checkedAt":"2026-12-01T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0002/example.org"},{"name":"legacy.example.org","zoneId":"zone-0003","accountId":"acc-0002","account":"example-blog","state":"legacy","changes":1,"error":null,"checkedAt":"2026-11-30T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0002/legacy.example.org"},{"name":"shop.example.net","zoneId":"zone-0004","accountId":"acc-0003","account":"example-api","state":"error","changes":null,"error":"zone not found","checkedAt":"2026-12-01T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0003/shop.example.net"},{"name":"new.example.net","zoneId":"zone-0005","accountId":null,"account":null,"state":"never checked","changes":null,"error":null,"checkedAt":null,"url":null}]},"service":{"jobs":[{"job":"core.heartbeat","startedAt":"2026-12-01T00:00:00.000Z","finishedAt":"2026-12-01T00:00:00.000Z","status":"ok","error":null},{"job":"security.diff","startedAt":"2026-12-01T03:00:00.000Z","finishedAt":"2026-12-01T03:00:04.000Z","status":"ok","error":null},{"job":"usage.check","startedAt":"2026-12-01T14:30:00.000Z","finishedAt":"2026-12-01T14:30:30.000Z","status":"error","error":"Request timed out"}],"alerts":[{"title":"example-api: Workers requests at the limit","severity":"critical","sentAt":"2026-12-01T14:30:31.000Z"},{"title":"example.org: drift found","severity":"warning","sentAt":"2026-12-01T03:00:04.000Z"},{"title":"core.heartbeat","severity":"info","sentAt":"2026-11-30T00:00:00.000Z"}],"runnable":[{"name":"security.diff","interval":"1d"},{"name":"usage.check","interval":"15m"}]}}</script>
 </body>
 </html>
 "
+`;
+
+exports[`page render snapshots > renders the service page in the shared shell 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Service · flarealoy</title>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/uPlot.min.css">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/uPlot.iife.min.js" defer></script>
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<header class="top">
+<div class="top-inner">
+<a class="brand" href="/">flarealoy</a>
+<span class="top-rule" aria-hidden="true"></span>
+<span id="updated" class="updated">Updated 14:32 UTC</span>
+<span id="poll-status" class="poll-status" role="status"></span>
+<span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: 1 job failed"><span class="dot tone-over" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: 1 job failed</span></a>
+<span class="top-rule" aria-hidden="true"></span>
+<button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
+<svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+</button>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
+</span>
+</div>
+</header>
+<main id="page" class="page" data-page="service" data-account="">
+<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">Service</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 job failed</span><span class="meta-item">3 jobs</span><span class="meta-item">Last run 14:30 UTC</span></p>
+</section>
+<section class="panel" aria-labelledby="jobs-title">
+<h2 id="jobs-title" class="panel-title">Jobs</h2>
+<div class="table-wrap">
+<table class="table jobs-table" aria-labelledby="jobs-title">
+<thead><tr>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5"/><path d="M5.5 4.5v-2h5v2M1.5 8.5h13"/></g></svg><span>Job</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></g></svg><span>Schedule</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/></g></svg><span>State</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Last run</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14.5 13.5h-13Z"/><path d="M8 6.5v3M8 11.5v.01"/></g></svg><span>Error</span></th>
+<th scope="col" class="run-cell"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5v11l9-5.5Z"/></g></svg><span>Run</span></th>
+</tr></thead>
+<tbody>
+<tr>
+<td class="nowrap">core.heartbeat</td>
+<td class="nowrap"><span class="muted">—</span></td>
+<td><span class="severity"><span class="dot tone-ok" aria-hidden="true"></span><span class="badge tone-ok">OK</span></span></td>
+<td class="nowrap">00:00 UTC</td>
+<td><span class="muted">—</span></td>
+<td class="run-cell"></td>
+</tr>
+<tr>
+<td class="nowrap">security.diff</td>
+<td class="nowrap">daily</td>
+<td><span class="severity"><span class="dot tone-ok" aria-hidden="true"></span><span class="badge tone-ok">OK</span></span></td>
+<td class="nowrap">03:00 UTC</td>
+<td><span class="muted">—</span></td>
+<td class="run-cell"><button class="button button-small" type="button" data-run-job="security.diff" aria-label="Run security.diff now">Run now</button></td>
+</tr>
+<tr>
+<td class="nowrap">usage.check</td>
+<td class="nowrap">every 15 min</td>
+<td><span class="severity"><span class="dot tone-over" aria-hidden="true"></span><span class="badge tone-over">Failed</span></span></td>
+<td class="nowrap">14:30 UTC</td>
+<td><span class="job-error">Request timed out</span></td>
+<td class="run-cell"><button class="button button-small" type="button" data-run-job="usage.check" aria-label="Run usage.check now">Run now</button></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="panel" aria-labelledby="recent-alerts-title">
+<h2 id="recent-alerts-title" class="panel-title">Recent alerts</h2>
+<div class="table-wrap">
+<table class="table alerts-table" aria-labelledby="recent-alerts-title">
+<thead><tr>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Time</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14.5 13.5h-13Z"/><path d="M8 6.5v3M8 11.5v.01"/></g></svg><span>Severity</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></g></svg><span>Title</span></th>
+</tr></thead>
+<tbody>
+<tr>
+<td class="nowrap">14:30 UTC</td>
+<td><span class="severity"><span class="dot tone-over" aria-hidden="true"></span><span class="badge tone-over">Critical</span></span></td>
+<td>example-api: Workers requests at the limit</td>
+</tr>
+<tr>
+<td class="nowrap">03:00 UTC</td>
+<td><span class="severity"><span class="dot tone-warn" aria-hidden="true"></span><span class="badge tone-warn">Warning</span></span></td>
+<td>example.org: drift found</td>
+</tr>
+<tr>
+<td class="nowrap">2026-11-30 00:00 UTC</td>
+<td><span class="severity"><span class="dot tone-none" aria-hidden="true"></span><span class="badge tone-none">Info</span></span></td>
+<td>core.heartbeat</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+<script type="application/json" id="overview-data">…</script>
+</body>
+</html>
+"
+`;
+
+exports[`service page > renders the header panel, the Jobs panel and the Recent alerts panel of the mockup 1`] = `
+"<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">Service</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 job failed</span><span class="meta-item">3 jobs</span><span class="meta-item">Last run 14:30 UTC</span></p>
+</section>
+<section class="panel" aria-labelledby="jobs-title">
+<h2 id="jobs-title" class="panel-title">Jobs</h2>
+<div class="table-wrap">
+<table class="table jobs-table" aria-labelledby="jobs-title">
+<thead><tr>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="4.5" width="13" height="9" rx="1.5"/><path d="M5.5 4.5v-2h5v2M1.5 8.5h13"/></g></svg><span>Job</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></g></svg><span>Schedule</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/></g></svg><span>State</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Last run</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14.5 13.5h-13Z"/><path d="M8 6.5v3M8 11.5v.01"/></g></svg><span>Error</span></th>
+<th scope="col" class="run-cell"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 2.5v11l9-5.5Z"/></g></svg><span>Run</span></th>
+</tr></thead>
+<tbody>
+<tr>
+<td class="nowrap">core.heartbeat</td>
+<td class="nowrap"><span class="muted">—</span></td>
+<td><span class="severity"><span class="dot tone-ok" aria-hidden="true"></span><span class="badge tone-ok">OK</span></span></td>
+<td class="nowrap">00:00 UTC</td>
+<td><span class="muted">—</span></td>
+<td class="run-cell"></td>
+</tr>
+<tr>
+<td class="nowrap">security.diff</td>
+<td class="nowrap">daily</td>
+<td><span class="severity"><span class="dot tone-ok" aria-hidden="true"></span><span class="badge tone-ok">OK</span></span></td>
+<td class="nowrap">03:00 UTC</td>
+<td><span class="muted">—</span></td>
+<td class="run-cell"><button class="button button-small" type="button" data-run-job="security.diff" aria-label="Run security.diff now">Run now</button></td>
+</tr>
+<tr>
+<td class="nowrap">usage.check</td>
+<td class="nowrap">every 15 min</td>
+<td><span class="severity"><span class="dot tone-over" aria-hidden="true"></span><span class="badge tone-over">Failed</span></span></td>
+<td class="nowrap">14:30 UTC</td>
+<td><span class="job-error">Request timed out</span></td>
+<td class="run-cell"><button class="button button-small" type="button" data-run-job="usage.check" aria-label="Run usage.check now">Run now</button></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="panel" aria-labelledby="recent-alerts-title">
+<h2 id="recent-alerts-title" class="panel-title">Recent alerts</h2>
+<div class="table-wrap">
+<table class="table alerts-table" aria-labelledby="recent-alerts-title">
+<thead><tr>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Time</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 14.5 13.5h-13Z"/><path d="M8 6.5v3M8 11.5v.01"/></g></svg><span>Severity</span></th>
+<th scope="col"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></g></svg><span>Title</span></th>
+</tr></thead>
+<tbody>
+<tr>
+<td class="nowrap">14:30 UTC</td>
+<td><span class="severity"><span class="dot tone-over" aria-hidden="true"></span><span class="badge tone-over">Critical</span></span></td>
+<td>example-api: Workers requests at the limit</td>
+</tr>
+<tr>
+<td class="nowrap">03:00 UTC</td>
+<td><span class="severity"><span class="dot tone-warn" aria-hidden="true"></span><span class="badge tone-warn">Warning</span></span></td>
+<td>example.org: drift found</td>
+</tr>
+<tr>
+<td class="nowrap">2026-11-30 00:00 UTC</td>
+<td><span class="severity"><span class="dot tone-none" aria-hidden="true"></span><span class="badge tone-none">Info</span></span></td>
+<td>core.heartbeat</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>"
 `;

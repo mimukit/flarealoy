@@ -1,7 +1,8 @@
 /* flarealoy web monitor. Light theme by default; dark from the device setting, or from the
    data-theme attribute that theme.js and the toggle set. State colors: green under 70% or in sync,
    yellow from 70% or drift or legacy, red at 100% or error, grey for old data and no verdict. Every
-   color comes with a text label. */
+   color comes with a text label. The tokens and the rules are in DESIGN.md: one 1280px column,
+   1px borders and no shadows, panels for groups, tables for lists, tabs for the parts of one item. */
 
 :root {
   color-scheme: light;
@@ -146,6 +147,9 @@ a {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
@@ -168,6 +172,7 @@ a {
 .icon-button,
 .button-primary {
   font: inherit;
+  line-height: 1.2;
   min-height: 36px;
   border-radius: 6px;
   cursor: pointer;
@@ -185,10 +190,17 @@ a {
   padding: 0.35rem 0.85rem;
 }
 
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .button-small {
   min-height: 28px;
   padding: 0.15rem 0.6rem;
   font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .button:disabled {
@@ -231,15 +243,29 @@ a {
     filter: brightness(1.06);
   }
 
-  .row a:hover .zone-name {
+  .account-link:hover .account-name {
     text-decoration: underline;
+  }
+
+  .service-status:hover,
+  .tab:hover,
+  .range-link:hover,
+  .external-link:hover {
+    background: var(--panel-2);
+  }
+
+  .table tbody tr:hover > * {
+    background: var(--panel-2);
   }
 }
 
 @media (pointer: coarse) {
   .button,
   .icon-button,
-  .button-primary {
+  .button-primary,
+  .service-status,
+  .tab,
+  .range-link {
     min-height: 44px;
   }
 
@@ -323,16 +349,21 @@ a {
   margin-bottom: 0.75rem;
 }
 
-/* Header */
+/* Header: one row on every page, inside the same 1280px column as the panels. */
 
 .brand {
   font-size: 1.4rem;
   font-weight: 800;
   letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+a.brand {
+  text-decoration: none;
 }
 
 .top {
-  background: var(--panel);
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
@@ -340,11 +371,11 @@ a {
 .top-inner {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 0.6rem 1rem;
+  padding: 0.5rem 1rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.9rem;
+  gap: 0.5rem 0.75rem;
 }
 
 .top-rule {
@@ -354,7 +385,7 @@ a {
 }
 
 .updated {
-  font-size: 0.95rem;
+  color: var(--muted);
 }
 
 .poll-status {
@@ -369,7 +400,7 @@ a {
 .top-actions {
   margin-left: auto;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.5rem 0.75rem;
   align-items: center;
 }
 
@@ -377,63 +408,265 @@ a {
   margin: 0;
 }
 
-/* Layout: one column on a phone, a grid of cards on a wide screen. */
+.service-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0 0.5rem;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: background-color 120ms ease-out;
+}
 
-.overview {
+/* State dots: 8px, round, the strong state color, always next to a text. */
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--none);
+}
+
+.dot.tone-ok {
+  background: var(--ok);
+}
+
+.dot.tone-warn {
+  background: var(--warn);
+}
+
+.dot.tone-over {
+  background: var(--over);
+}
+
+.dot.tone-old {
+  background: var(--old);
+}
+
+/* Layout: one centered column of panels. */
+
+.page {
   max-width: 1280px;
   margin: 0 auto;
   padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px));
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
-.cards {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr);
-}
+/* Panels: surface, a 1px border, 8px corners, 1rem padding, no shadow. */
 
-.columns {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.history-grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 760px) {
-  .cards,
-  .history-grid {
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  }
-
-  .columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.panel,
-.card {
+.panel {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 0.85rem 1rem;
+  padding: 1rem;
   min-width: 0;
+}
+
+.panel-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 0.75rem;
+}
+
+/* A panel title with a control on its right, such as the filter box. */
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.panel-head .panel-title {
+  margin-bottom: 0;
+}
+
+/* Filter box: one text input with a search icon, above the table it filters. */
+.filter {
+  position: relative;
+  display: block;
+  flex: 0 1 18rem;
+  min-width: 10rem;
+}
+
+.filter .icon {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.filter input {
+  font: inherit;
+  font-size: 16px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem 0.35rem 2.1rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.filter input::placeholder {
+  color: var(--muted);
+}
+
+.panel-subtitle {
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .empty {
   color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* The header panel of a detail page: the item name, then a meta line of facts separated by thin
+   vertical rules. */
+
+.page-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.page-head .page-title + * {
+  margin-top: 0.5rem;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.25rem;
+}
+
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.meta-item + .meta-item {
+  margin-left: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
+}
+
+/* Tabs: the parts of one item, inside the header panel of its page, spanning the panel width. */
+
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  padding: 0.35rem;
+  background: var(--panel-2);
+  border-radius: 8px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out;
+}
+
+.tab[aria-current="page"] {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+/* Tables: a header row on surface-raised with an icon and a name per column, rows separated by a
+   1px border. Inside a panel the table spans the panel width. On a narrow screen a wide table
+   scrolls sideways inside its panel and the first column stays in place. */
+
+.table-wrap {
+  /* The containing block of the hidden text in the table, so it scrolls with the table and never
+     widens the page. */
+  position: relative;
+  margin: 0 -1rem -1rem;
+  overflow-x: auto;
+  border-radius: 0 0 8px 8px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 1rem;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 1rem;
+}
+
+.table th {
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  border-top: 1px solid var(--border);
+}
+
+.table th .icon {
+  margin-right: 0.35rem;
+}
+
+.table td {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+
+.table td:first-child,
+.table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
 }
 
 /* Badges: a text label and a color for each state. */
 
 .badge {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.2;
   padding: 0.18rem 0.45rem;
@@ -462,232 +695,333 @@ a {
   color: var(--none-text);
 }
 
-/* Usage cards */
+/* The Accounts table of the overview. */
 
-/* minmax(0, 1fr): a drawn chart has a fixed pixel width, so an auto track would keep its old
-   width when the window gets narrower, and the chart would never get a smaller size. */
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  align-content: start;
+.table .nowrap {
+  white-space: nowrap;
 }
 
-.card-head {
-  display: flex;
+.account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 32px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.security {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.5rem;
+  gap: 0.35rem;
+  white-space: nowrap;
 }
 
-.card-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
+/* The Accounts table has 11 columns, so it fits the 1280px column at a 1440px window: the inner
+   cell sides use spacing xs, the names of the sortable headers wrap at a space ("KV" over
+   "deletes"), and an old Data until time wraps after its date. */
+.accounts-table th,
+.accounts-table td {
+  padding-left: 0.35rem;
+  padding-right: 0.35rem;
 }
 
-.resets {
-  margin-left: auto;
-  font-size: 0.85rem;
+.accounts-table th:first-child,
+.accounts-table td:first-child {
+  padding-left: 1rem;
 }
 
-.resets strong {
+.accounts-table th:last-child,
+.accounts-table td:last-child {
+  padding-right: 1rem;
+}
+
+.accounts-table th {
+  vertical-align: bottom;
+}
+
+.accounts-table .sort-button {
+  white-space: normal;
+  text-align: left;
+}
+
+/* A line under a table that sits flush with the bottom of its panel: 0.75rem past the panel padding. */
+.table-wrap + .table-note {
+  margin-top: 1.75rem;
+}
+
+.empty + .table-note {
+  margin-top: 0.35rem;
+}
+
+/* A sortable column header is a button with the look of the header text. */
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sort-button .icon:last-of-type {
+  margin-left: 0.25rem;
+  margin-right: 0;
+}
+
+.table th[aria-sort] {
   color: var(--text);
 }
 
-.metric {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.35rem;
-  border-top: 1px solid var(--border);
-  padding-top: 0.65rem;
+/* Meters: a native <progress>, 8px high, the track behind and the fill in the state color. */
+
+.meter-cell {
+  min-width: 4rem;
 }
 
-.metric-nodata {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-  font-size: 0.85rem;
+.meter-value {
+  display: block;
+  line-height: 1.2;
 }
 
-.metric-nodata + .metric-nodata {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.metric-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.metric-name {
-  font-size: 0.95rem;
-  font-weight: 500;
-}
-
-.metric-count {
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.data-until {
-  font-size: 0.8rem;
-}
-
-.chart {
-  width: 100%;
-  min-width: 0;
-  min-height: 130px;
-}
-
-.chart-daily {
-  min-height: 120px;
-}
-
-.chart-empty {
-  color: var(--muted);
-  font-size: 0.85rem;
-  padding: 0.5rem 0;
-}
-
-.bar-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.bar-value {
-  font-weight: 600;
-  min-width: 3.2em;
-  text-align: right;
-}
-
-.bar {
+.meter {
   -webkit-appearance: none;
   appearance: none;
-  flex: 1;
-  height: 10px;
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 0.3rem;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--track);
   overflow: hidden;
   color: var(--ok);
 }
 
-.bar::-webkit-progress-bar {
+.meter::-webkit-progress-bar {
   background: var(--track);
-  border-radius: 5px;
+  border-radius: 6px;
 }
 
-.bar::-webkit-progress-value {
+.meter::-webkit-progress-value {
   background: currentColor;
-  border-radius: 5px;
+  border-radius: 6px;
 }
 
-.bar::-moz-progress-bar {
+.meter::-moz-progress-bar {
   background: currentColor;
-  border-radius: 5px;
+  border-radius: 6px;
 }
 
-.bar.tone-warn {
+.meter.tone-warn {
   color: var(--warn);
 }
 
-.bar.tone-over {
+.meter.tone-over {
   color: var(--over);
 }
 
-.bar.tone-none,
-.bar.tone-old {
+.meter.tone-none,
+.meter.tone-old {
   color: var(--old);
 }
 
-/* Old data: the whole card or metric turns grey. */
+/* Charts: app.js draws uPlot into each empty .chart element, 160px high (CHART_HEIGHT). */
 
-.is-stale .metric-count,
-.is-stale .card-title,
-.is-stale .metric-name {
-  color: var(--muted);
-}
-
-.card.is-stale {
-  background: var(--panel-2);
-}
-
-.history figcaption {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 0.25rem;
-}
-
-.history {
-  margin: 0;
+.chart {
+  width: 100%;
   min-width: 0;
+  min-height: 160px;
+  margin-top: 0.75rem;
 }
 
-/* Rows: zones, jobs and alerts */
+/* The Usage tab: one chart panel per metric, two columns on a wide screen, one under 760px. */
 
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
 }
 
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.6rem;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--border);
+@media (max-width: 759px) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.row:first-child {
-  border-top: 0;
+.chart-panel .panel-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  margin-bottom: 0.15rem;
 }
 
-.row-main {
-  flex: 1 1 10rem;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.row-main a {
+.chart-panel .panel-title {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 32px;
-  text-decoration: none;
+  gap: 0.5rem;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.row-sub {
-  font-size: 0.8rem;
+.chart-panel .empty {
+  margin-top: 0.75rem;
 }
 
-.row-time {
-  font-size: 0.85rem;
+/* A panel title with a subtitle under it, above a table. */
+.panel-head-text {
+  margin-bottom: 0.75rem;
+}
+
+.panel-head-text .panel-title {
+  margin-bottom: 0.15rem;
+}
+
+/* The Zones tab: the zone name with its dot and dashboard link, and the error text under it. */
+
+.zone-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   white-space: nowrap;
 }
 
-.row-error {
-  flex-basis: 100%;
+.external-link {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  color: var(--muted);
+  border-radius: 4px;
+}
+
+.zone-error {
+  display: block;
+  margin-left: calc(8px + 0.5rem);
   color: var(--over-text);
   font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
 
-.alert-row .row-time {
-  min-width: 5.5rem;
+/* The Alerts tab: the severity dot and badge. */
+.severity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.alert-title {
-  flex: 1 1 12rem;
-  min-width: 0;
+/* The service page: the error text of a failed run, and Run now at the right of each row. */
+.job-error {
+  color: var(--over-text);
+  font-size: 0.85rem;
   overflow-wrap: anywhere;
+}
+
+.table .run-cell {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The header panel with the range picker on the right of the name and the meta line. */
+
+.page-head.has-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+}
+
+.page-head.has-aside > * {
+  grid-column: 1 / -1;
+}
+
+.page-head.has-aside > .page-title,
+.page-head.has-aside > .meta {
+  grid-column: 1;
+}
+
+.page-head.has-aside > .range-picker {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+}
+
+/* The range picker: a native <details>, so the list opens with no script. */
+
+.range-picker {
+  position: relative;
+}
+
+.range-picker > summary {
+  list-style: none;
+  white-space: nowrap;
+}
+
+.range-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.range-picker > summary .icon:nth-of-type(2) {
+  color: var(--muted);
+}
+
+.range-picker[open] > summary .icon:nth-of-type(2) {
+  transform: rotate(180deg);
+}
+
+.range-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  z-index: 5;
+  min-width: 10rem;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.range-link {
+  display: block;
+  min-height: 32px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.range-link[aria-current="true"] {
+  background: var(--panel-2);
+  font-weight: 600;
+}
+
+/* On a narrow screen the meta line, the picker and the tabs wrap under the name. */
+@media (max-width: 759px) {
+  .page-head.has-aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-head.has-aside > .range-picker {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0.75rem;
+  }
+
+  .range-list {
+    right: auto;
+    left: 0;
+  }
+
+  .tab {
+    padding: 0 0.5rem;
+  }
 }
 
 /* uPlot on the theme */
@@ -703,7 +1037,9 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .button,
   .icon-button,
-  .button-primary {
+  .button-primary,
+  .service-status,
+  .tab {
     transition: none;
   }
 }

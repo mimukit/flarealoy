@@ -7,7 +7,7 @@ import { ALERTS_SQL } from '../core/alerts-sql.js';
 import { JOB_RUNS_SQL } from '../core/job-runs-sql.js';
 import type { Severity } from '../core/notifier.js';
 import { ALERT_ROWS, buildOverview, buildServiceSection, type Overview } from '../core/overview.js';
-import type { JobRun } from '../core/scheduler.js';
+import type { Job, JobRun } from '../core/scheduler.js';
 import { buildSecuritySection } from '../modules/security/core/overview.js';
 import { OVERVIEW_SQL as SECURITY_OVERVIEW_SQL } from '../modules/security/core/store-sql.js';
 import { buildUsageSection, usageOverviewDays, type SampleRow } from '../modules/usage/core/overview.js';
@@ -27,8 +27,11 @@ const toSample = (row: Row): SampleRow => ({
   used: Number(row.used),
 });
 
-/** The overview document of the database at `now`. `runnable` names the jobs the Run now button can start. */
-export function readOverview(db: DatabaseSync, now: Date, runnable: readonly string[] = []): Overview {
+/** The jobs of the running service, which the Run now button can start, with their interval. */
+export type RunnableJobs = readonly Pick<Job, 'name' | 'intervalMs'>[];
+
+/** The overview document of the database at `now`. `runnable` holds the jobs the Run now button can start. */
+export function readOverview(db: DatabaseSync, now: Date, runnable: RunnableJobs = []): Overview {
   const all = (sql: string, ...params: SQLInputValue[]) => db.prepare(sql).all(...params) as Row[];
   const accounts = accountStore(db).list();
   const days = usageOverviewDays(now);
@@ -78,6 +81,6 @@ export function readOverview(db: DatabaseSync, now: Date, runnable: readonly str
 }
 
 /** The web server's overview source on an open database. The caller owns the handle. */
-export function overviewProvider(db: DatabaseSync, runnable: () => readonly string[] = () => []): OverviewProvider {
+export function overviewProvider(db: DatabaseSync, runnable: () => RunnableJobs = () => []): OverviewProvider {
   return (now) => readOverview(db, now, runnable());
 }

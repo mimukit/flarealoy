@@ -9,7 +9,7 @@ import { JOB_RUNS_SQL } from '../core/job-runs-sql.js';
 import { JobTrigger, runScheduler, SchedulerError, type Job, type JobRun, type JobRunStore, type SchedulerClock, type SchedulerLog } from '../core/scheduler.js';
 import { StoreError } from '../core/store.js';
 import { registeredJobs, type JobContext } from './jobs.js';
-import { overviewProvider } from './overview.js';
+import { overviewProvider, type RunnableJobs } from './overview.js';
 import { loadPageTemplate, pageRenderer, webAssetDirs } from './page.js';
 import { openDatabase, resolveDbPath } from './sqlite-store.js';
 import { startWebServer, webConfig, type OverviewProvider, type PageRenderer, type WebServer } from './web.js';
@@ -103,10 +103,10 @@ function stopOnSignals(log: SchedulerLog): { signal: AbortSignal; release: () =>
  * The page and the asset folders of the web server, with the template read once. A missing
  * template is logged and the server shows its placeholder page, because the jobs matter more.
  */
-function webPage(db: DatabaseSync, log: SchedulerLog, clock: SchedulerClock, trigger: JobTrigger): { page?: PageRenderer; assetsDir?: string[] } {
+function webPage(db: DatabaseSync, log: SchedulerLog, clock: SchedulerClock, runnable: () => RunnableJobs): { page?: PageRenderer; assetsDir?: string[] } {
   try {
     const assetsDir = webAssetDirs();
-    return { page: pageRenderer(db, loadPageTemplate(assetsDir), () => trigger.jobs()), assetsDir };
+    return { page: pageRenderer(db, loadPageTemplate(assetsDir), runnable), assetsDir };
   } catch (error) {
     log.err(`${clock.now().toISOString()} flarealoy web: cannot read the page files (${(error as Error).message}); the page shows a placeholder`);
     return {};
@@ -137,14 +137,19 @@ export async function runService(env: Record<string, string | undefined>, log: S
     if (web.kind === 'off') {
       log.out(`${clock.now().toISOString()} flarealoy run: web page off; set FLAREALOY_WEB_PIN to turn it on`);
     } else {
-      const page = webPage(db, log, clock, trigger);
+      // The jobs the loop runs now (empty before it starts), with the interval of each for the page.
+      const runnable = (): RunnableJobs => {
+        const names = new Set(trigger.jobs());
+        return jobs.filter((job) => names.has(job.name));
+      };
+      const page = webPage(db, log, clock, runnable);
       server = await startWebServer({
         pin: web.pin,
         port: options.web?.port ?? web.port,
         log,
         now: options.web?.now ?? (() => clock.now()),
         ...(options.web?.host === undefined ? {} : { host: options.web.host }),
-        overview: options.web?.overview ?? overviewProvider(db, () => trigger.jobs()),
+        overview: options.web?.overview ?? overviewProvider(db, runnable),
         jobs: trigger,
         ...page,
       });

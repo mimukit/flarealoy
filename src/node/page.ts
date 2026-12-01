@@ -1,16 +1,17 @@
-// Node-only: the first HTML of the web monitor page and the folders of its assets. The page
-// template (src/web/index.html) gets the "Updated" time, the main content from the shared renderer
-// (src/web/render.js, which the browser also runs for each poll) and the overview document as a
-// JSON data block, so the page shows data and draws its charts before the first poll.
+// Node-only: the first HTML of each web monitor page and the folders of its assets. The page
+// template (src/web/index.html) gets the title, the shared header, the page type, the main content
+// from the shared renderer (src/web/render.js, which the browser also runs for each poll) and the
+// overview document as a JSON data block, so the page shows data and draws its charts before the
+// first poll.
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Overview } from '../core/overview.js';
-import { renderMain, updatedText, escapeHtml } from '../web/render.js';
-import { readOverview } from './overview.js';
-import type { PageRenderer } from './web.js';
+import { escapeHtml, findAccount, pageTitle, renderHeader, renderPageBody, type PageView } from '../web/render.js';
+import { readOverview, type RunnableJobs } from './overview.js';
+import type { PageRenderer, PageResponse, PageRoute } from './web.js';
 
 /** The uPlot files the page loads; the build copies them to dist/web/. */
 export const UPLOT_FILES = ['uPlot.iife.min.js', 'uPlot.min.css'] as const;
@@ -43,17 +44,31 @@ function scriptJson(value: unknown): string {
   return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`);
 }
 
-/** Fills the template with the overview. A function replacer, so no "$" in a value is special. */
-export function renderPage(template: string, overview: Overview): string {
+/**
+ * Fills the template with the overview for one page view. A function replacer, so no "$" in a
+ * value is special.
+ */
+export function renderPage(template: string, overview: Overview, view: PageView = { page: 'overview' }): string {
   const parts: Record<string, string> = {
-    updated: escapeHtml(updatedText(overview)),
-    main: renderMain(overview),
+    title: escapeHtml(pageTitle(overview, view)),
+    header: renderHeader(overview),
+    page: view.page,
+    account: view.page === 'account' ? escapeHtml(view.accountId) : '',
+    main: renderPageBody(overview, view),
     data: scriptJson(overview),
   };
-  return template.replace(/\{\{(updated|main|data)\}\}/g, (_, key: string) => parts[key] ?? '');
+  return template.replace(/\{\{(title|header|page|account|main|data)\}\}/g, (_, key: string) => parts[key] ?? '');
 }
 
-/** The page of GET / on an open database, with the template read once. */
-export function pageRenderer(db: DatabaseSync, template: string, runnable: () => readonly string[] = () => []): PageRenderer {
-  return (now) => renderPage(template, readOverview(db, now, runnable()));
+/** The page of a route: 404 and the not-found page when the route names an unknown account. */
+export function renderRoute(template: string, overview: Overview, route: PageRoute): PageResponse {
+  if (route.page === 'account' && findAccount(overview, route.accountId) === undefined) {
+    return { status: 404, html: renderPage(template, overview, { page: 'not-found' }) };
+  }
+  return { status: 200, html: renderPage(template, overview, route) };
+}
+
+/** The pages of GET /, /account/<accountId> and /service on an open database, with the template read once. */
+export function pageRenderer(db: DatabaseSync, template: string, runnable: () => RunnableJobs = () => []): PageRenderer {
+  return (now, route) => renderRoute(template, readOverview(db, now, runnable()), route);
 }

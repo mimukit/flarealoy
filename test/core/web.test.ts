@@ -4,12 +4,26 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { Overview } from '../../src/core/overview.js';
 import type { JobRun } from '../../src/core/scheduler.js';
+import { loadPageTemplate, renderRoute } from '../../src/node/page.js';
 import { startWebServer, webConfig, type JobRunner, type WebServer, type WebServerOptions } from '../../src/node/web.js';
 
 const PIN = '271828';
 const MIN = 60_000;
 const T0 = Date.parse('2026-12-01T00:00:00.000Z');
+
+/** One account with one zone and one job, for the page routes. */
+const OVERVIEW: Overview = {
+  generatedAt: '2026-12-01T00:00:00.000Z',
+  usage: { accounts: [{ accountId: 'acc-0001', label: 'example-shop', plan: 'free', state: 'none', metrics: [] }] },
+  security: {
+    zones: [{ name: 'example.com', zoneId: 'zone-0001', accountId: 'acc-0001', account: 'example-shop', state: 'in sync', changes: 0, error: null, checkedAt: null, url: null }],
+  },
+  service: { jobs: [], alerts: [], runnable: [] },
+};
+const TEMPLATE = loadPageTemplate();
+const pages: Partial<WebServerOptions> = { page: (_now, route) => renderRoute(TEMPLATE, OVERVIEW, route) };
 
 function capture() {
   const out: string[] = [];
@@ -144,6 +158,57 @@ describe('web server', () => {
     expect(html).not.toContain('name="pin"');
   });
 
+  it('serves the account page and the service page in the shared shell with a session', async () => {
+    const s = await start(pages);
+    const cookie = await s.session();
+    const account = await s.get('/account/acc-0001', { headers: { cookie } });
+    expect(account.status).toBe(200);
+    expect(account.headers.get('cache-control')).toBe('no-store');
+    const accountHtml = await account.text();
+    expect(accountHtml).toContain('<main id="page" class="page" data-page="account" data-account="acc-0001">');
+    expect(accountHtml).toContain('<h1 id="page-title" class="page-title">example-shop</h1>');
+    expect(accountHtml).toContain('id="service-status"');
+    const service = await s.get('/service', { headers: { cookie } });
+    expect(service.status).toBe(200);
+    const serviceHtml = await service.text();
+    expect(serviceHtml).toContain('data-page="service"');
+    expect(serviceHtml).toContain('id="service-status"');
+  });
+
+  it('renders the tab of the query on the account page', async () => {
+    const s = await start(pages);
+    const cookie = await s.session();
+    const html = await (await s.get('/account/acc-0001?tab=zones', { headers: { cookie } })).text();
+    expect(html).toContain('<a class="tab" href="?tab=zones" aria-current="page">');
+    expect(html).toContain('<p class="panel-subtitle">1 zone of example-shop</p>');
+    expect(html).toContain('<span>example.com</span>');
+    expect(html).not.toContain('range-picker');
+  });
+
+  it('shows the PIN screen on the account page and the service page without a session', async () => {
+    const s = await start(pages);
+    for (const path of ['/account/acc-0001', '/service']) {
+      const res = await s.get(path);
+      expect(res.status, path).toBe(200);
+      const html = await res.text();
+      expect(html, path).toContain('<form method="post" action="/login">');
+      expect(html, path).not.toContain('example-shop');
+    }
+  });
+
+  it('gives 404 and the not-found page in the shell to an account ID that does not exist', async () => {
+    const s = await start(pages);
+    const cookie = await s.session();
+    for (const path of ['/account/acc-9999', '/account/%E0%A4%A']) {
+      const res = await s.get(path, { headers: { cookie } });
+      expect(res.status, path).toBe(404);
+    }
+    const html = await (await s.get('/account/acc-9999', { headers: { cookie } })).text();
+    expect(html).toContain('data-page="not-found"');
+    expect(html).toContain('Page not found');
+    expect(html).toContain('id="service-status"');
+  });
+
   it('adds Secure to the cookie when the request came over HTTPS (X-Forwarded-Proto: https)', async () => {
     const s = await start();
     const res = await s.login(PIN, { 'x-forwarded-proto': 'https' });
@@ -260,6 +325,11 @@ describe('web server', () => {
     expect(login.status).toBe(405);
     expect(login.headers.get('allow')).toBe('POST');
     expect((await s.get('/', { method: 'DELETE' })).status).toBe(405);
+    for (const path of ['/account/acc-0001', '/service']) {
+      const res = await s.get(path, { method: 'PUT' });
+      expect(res.status, path).toBe(405);
+      expect(res.headers.get('allow'), path).toBe('GET');
+    }
   });
 
   it('gives 404 to an unknown path and to an asset when no asset folder is set', async () => {
