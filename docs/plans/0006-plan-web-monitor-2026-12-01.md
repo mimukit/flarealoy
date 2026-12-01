@@ -60,7 +60,7 @@ It reuses:
 
 Rejected: a separate web container. It needs a second process on the same SQLite file and a second Dokploy service, for no gain. Rejected: a React single page app with a bundler. It adds a build step and a dependency tree for one read-only page. Rejected: a public Dokploy domain with the PIN only. The page shows client account names and zone names. Rejected: `tailscale serve` for HTTPS. It adds a command on the host, and the owner already opens the Dokploy panel by tailnet IP and port.
 
-### Phase 1: pick the look
+### Phase 1: pick the look (#25)
 
 Attended: the owner picks one mockup image.
 
@@ -69,7 +69,7 @@ Attended: the owner picks one mockup image.
 
 Done when: the "Visual reference" row names the picked image, its path outside the repo, and the date of the owner's pick.
 
-### Phase 2: the web server and the PIN
+### Phase 2: the web server and the PIN (#25)
 
 - Add `src/node/web.ts`: the server, the routes, the PIN check, the wrong PIN limit, the sessions, the cookie rules, the security headers and the 405 rule.
 - Start it from `runService` when `FLAREALOY_WEB_PIN` is set, and stop it on the stop signal. A web error or a port that cannot open is logged and does not stop the jobs. Add `FLAREALOY_WEB_PIN` and `FLAREALOY_WEB_PORT` to the top-level help.
@@ -77,14 +77,14 @@ Done when: the "Visual reference" row names the picked image, its path outside t
 
 Done when: `pnpm test` passes with the server tests listed in the Tests row; `flarealoy run` with no `FLAREALOY_WEB_PIN` logs that the web page is off and runs the jobs as before; a PIN of 5 characters exits 2; a test with the port already in use shows one log line and a job run that still happens.
 
-### Phase 3: the overview data
+### Phase 3: the overview data (#25)
 
 - Add the three view model functions and their SQL, and `GET /api/overview`.
 - Keep the security section for zones even when the usage module has no accounts, and the usage section when no zone exists.
 
 Done when: `pnpm test` passes with view model tests for an empty database, one account under 70%, one account over 100%, a paid account without overrides (not shown as at risk), data older than 30 minutes (marked old), zones in each security state, and a failed last job run; `GET /api/overview` with a session returns JSON that matches the zod schema of the overview; `pnpm test test/core/purity.test.ts` passes.
 
-### Phase 4: the page
+### Phase 4: the page (#25)
 
 - Add `src/web/index.html`, `src/web/style.css` and `src/web/app.js` from the picked mockup, with the dark and light themes, the toggle and the UTC times.
 - Render the first HTML on the server from the view model. The browser script asks for `/api/overview` every 60 seconds and draws the uPlot charts.
@@ -92,7 +92,7 @@ Done when: `pnpm test` passes with view model tests for an empty database, one a
 
 Done when: the snapshot test of the first HTML passes; `pnpm build` puts `index.html`, `style.css`, `app.js` and the uPlot files in `dist/web/`; `npm pack --dry-run` lists them.
 
-### Phase 5: Docker, access and the browser check
+### Phase 5: Docker, access and the browser check (#25)
 
 - Publish the web port in `docker-compose.yml` as `${FLAREALOY_WEB_BIND:-127.0.0.1}:${FLAREALOY_WEB_HOST_PORT:-8080}:8080`, with `FLAREALOY_WEB_PIN` and `FLAREALOY_WEB_PORT` in the environment list.
 - Add a README section: set `FLAREALOY_WEB_PIN` and `FLAREALOY_WEB_BIND` (the host's tailnet IP) in Dokploy, make Docker start after `tailscaled`, then open `http://<tailnet IP>:8080` from a tailnet device. Say that a bind on all addresses makes the page public.
