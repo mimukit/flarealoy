@@ -127,7 +127,7 @@ describe('the usage.check job alerts', () => {
     await runJob();
     await runJob();
     expect(titles().slice(2)).toEqual(['critical Main: Hyperdrive queries at the limit']);
-    expect(notifier.sent[2]?.body).toContain('Cloudflare blocks hyperdrive queries on Main until 00:00 UTC');
+    expect(notifier.sent[2]?.body).toContain('Cloudflare blocks Hyperdrive queries on Main until 00:00 UTC');
 
     // The reset at 00:00 UTC sends nothing; the next day's levels alert again.
     now = new Date('2026-11-25T00:15:00.000Z');

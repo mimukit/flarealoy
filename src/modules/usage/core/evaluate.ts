@@ -70,7 +70,8 @@ function levelText(label: string, e: Evaluation, level: Level): { title: string;
   if (level === '100') {
     return {
       title: `${label}: ${name} at the limit`,
-      body: `${counts}. Cloudflare blocks ${name.toLowerCase()} on ${label} until 00:00 UTC, in ${resetsIn}. The count includes blocked requests.`,
+      // The last word of the label names the unit: queries, requests, reads, writes, deletes, lists.
+      body: `${counts}. Cloudflare blocks ${name} on ${label} until 00:00 UTC, in ${resetsIn}. The count includes blocked ${name.split(' ').pop() ?? 'requests'}.`,
     };
   }
   const body = `${counts}, projected ${number(e.projected)} at 00:00 UTC. The limit resets at 00:00 UTC, in ${resetsIn}.`;

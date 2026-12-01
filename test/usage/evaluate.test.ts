@@ -133,11 +133,20 @@ describe('usageAlert', () => {
       keys: [KEY('70'), KEY('90'), KEY('100'), KEY('projection')],
       message: {
         title: 'Example: Hyperdrive queries at the limit',
-        body: 'Hyperdrive queries 100% (100,512 / 100,000) on Example. Cloudflare blocks hyperdrive queries on Example until 00:00 UTC, in 10h 5m. The count includes blocked requests.',
+        body: 'Hyperdrive queries 100% (100,512 / 100,000) on Example. Cloudflare blocks Hyperdrive queries on Example until 00:00 UTC, in 10h 5m. The count includes blocked queries.',
         severity: 'critical',
         dedupeKey: KEY('100'),
       },
     });
+  });
+
+  it('keeps the metric name as the table writes it, and names its unit in the block text', () => {
+    const kvWrites = limitsFor({ plan: 'free', limits: null }).find((l) => l.metric.id === 'kv.writes');
+    if (kvWrites === undefined) throw new Error('no kv.writes row');
+    const evaluation = evaluate({ metric: 'kv.writes', used: 1000, last60: 0 }, kvWrites, '2026-12-01T13:55:00Z');
+    expect(usageAlert(ACCOUNT, DAY, evaluation, [])?.message.body).toBe(
+      'KV writes 100% (1,000 / 1,000) on Example. Cloudflare blocks KV writes on Example until 00:00 UTC, in 10h 5m. The count includes blocked writes.',
+    );
   });
 
   it('sends the projection as a warning', () => {
