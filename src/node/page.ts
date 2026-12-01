@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Overview } from '../core/overview.js';
 import { escapeHtml, findAccount, pageTitle, renderHeader, renderPageBody, type PageView } from '../web/render.js';
-import { readOverview } from './overview.js';
+import { readOverview, type RunnableJobs } from './overview.js';
 import type { PageRenderer, PageResponse, PageRoute } from './web.js';
 
 /** The uPlot files the page loads; the build copies them to dist/web/. */
@@ -69,6 +69,6 @@ export function renderRoute(template: string, overview: Overview, route: PageRou
 }
 
 /** The pages of GET /, /account/<accountId> and /service on an open database, with the template read once. */
-export function pageRenderer(db: DatabaseSync, template: string, runnable: () => readonly string[] = () => []): PageRenderer {
+export function pageRenderer(db: DatabaseSync, template: string, runnable: () => RunnableJobs = () => []): PageRenderer {
   return (now, route) => renderRoute(template, readOverview(db, now, runnable()), route);
 }

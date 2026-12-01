@@ -649,10 +649,6 @@ a.brand {
   border-top: 1px solid var(--border);
 }
 
-.table .num {
-  text-align: right;
-}
-
 .table td:first-child,
 .table th:first-child {
   position: sticky;
@@ -881,6 +877,19 @@ a.brand {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* The service page: the error text of a failed run, and Run now at the right of each row. */
+.job-error {
+  color: var(--over-text);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.table .run-cell {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* The header panel with the range picker on the right of the name and the meta line. */

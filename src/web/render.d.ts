@@ -40,6 +40,16 @@ export function accountRange(value: string | null | undefined): AccountRange;
 export function accountStateText(account: UsageAccountView, zones: readonly ZoneView[]): string;
 export function accountAlerts(overview: Overview, account: UsageAccountView): Overview['service']['alerts'];
 export function renderAccountPage(overview: Overview, accountId: string, tab?: string | null, range?: string | null): string;
+/** An interval text (`15m`, `1d`) in words ("every 15 min", "daily"); null stays null. */
+export function scheduleText(interval: string | null | undefined): string | null;
+/** One row of the jobs table of the service page. */
+export interface ServiceJobRow {
+  name: string;
+  run: Overview['service']['jobs'][number] | null;
+  interval: string | null;
+  runnable: boolean;
+}
+export function serviceJobs(overview: Overview): ServiceJobRow[];
 export function renderServicePage(overview: Overview): string;
 export function renderNotFoundPage(overview: Overview): string;
 export function renderPageBody(overview: Overview, view: PageView): string;

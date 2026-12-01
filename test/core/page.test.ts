@@ -9,7 +9,7 @@ import type { ZoneView } from '../../src/modules/security/core/overview.js';
 import { METRIC_IDS, METRICS } from '../../src/modules/usage/core/limits.js';
 import type { UsageAccountView, UsageMetricView } from '../../src/modules/usage/core/overview.js';
 import { loadPageTemplate, renderPage, renderRoute, webAssetDirs } from '../../src/node/page.js';
-import { accountAlerts, accountRowState, OVERVIEW_METRICS, renderAccountPage, renderOverviewPage, type PageView } from '../../src/web/render.js';
+import { accountAlerts, accountRowState, OVERVIEW_METRICS, renderAccountPage, renderOverviewPage, renderServicePage, scheduleText, type PageView } from '../../src/web/render.js';
 
 const NOW = '2026-12-01T14:32:00.000Z';
 const TEMPLATE = loadPageTemplate();
@@ -100,7 +100,10 @@ const FULL: Overview = overviewSchema.parse({
       { title: 'example.org: drift found', severity: 'warning', sentAt: '2026-12-01T03:00:04.000Z' },
       { title: 'core.heartbeat', severity: 'info', sentAt: '2026-11-30T00:00:00.000Z' },
     ],
-    runnable: ['security.diff', 'usage.check'],
+    runnable: [
+      { name: 'security.diff', interval: '1d' },
+      { name: 'usage.check', interval: '15m' },
+    ],
   },
 });
 
@@ -462,6 +465,77 @@ describe('account page', () => {
   });
 });
 
+describe('service page', () => {
+  const html = renderServicePage(FULL);
+  /** The body rows of the first table (Jobs) or the second table (Recent alerts). */
+  const tableRows = (page: string, index: number) => bodyRows(page.split('<table').slice(1).map((t) => `<table${t}`)[index] ?? '');
+  const jobRow = (page: string, name: string) => tableRows(page, 0).find((row) => row.includes(`<td class="nowrap">${name}</td>`)) ?? '';
+
+  it('renders the header panel, the Jobs panel and the Recent alerts panel of the mockup', () => {
+    expect(html).toMatchSnapshot();
+  });
+
+  it('shows the meta line: the service state, the job count and the last run', () => {
+    expect(html).toContain('<span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 job failed</span>');
+    expect(html).toContain('<span class="meta-item">3 jobs</span>');
+    expect(html).toContain('<span class="meta-item">Last run 14:30 UTC</span>');
+    const okJobs = FULL.service.jobs.map((job) => ({ ...job, status: 'ok' as const, error: null }));
+    expect(renderServicePage({ ...FULL, service: { ...FULL.service, jobs: okJobs } })).toContain('<span class="dot tone-ok" aria-hidden="true"></span>All jobs ok</span>');
+    expect(renderServicePage(EMPTY)).toContain('<span class="dot tone-none" aria-hidden="true"></span>No job has run yet</span>');
+  });
+
+  it('shows the schedule of each job from its interval, and "—" when the service does not run it', () => {
+    expect(scheduleText('15m')).toBe('every 15 min');
+    expect(scheduleText('2h')).toBe('every 2 h');
+    expect(scheduleText('1h')).toBe('hourly');
+    expect(scheduleText('1d')).toBe('daily');
+    expect(scheduleText('7d')).toBe('every 7 days');
+    expect(scheduleText(null)).toBeNull();
+    expect(cells(jobRow(html, 'usage.check'))[1]).toBe('<td class="nowrap">every 15 min</td>');
+    expect(cells(jobRow(html, 'security.diff'))[1]).toBe('<td class="nowrap">daily</td>');
+    expect(cells(jobRow(html, 'core.heartbeat'))[1]).toBe('<td class="nowrap"><span class="muted">—</span></td>');
+  });
+
+  it('shows a failed job with the Failed badge and its error text, and an ok job with OK and no error', () => {
+    const failed = cells(jobRow(html, 'usage.check'));
+    expect(failed[2]).toContain('<span class="dot tone-over" aria-hidden="true"></span><span class="badge tone-over">Failed</span>');
+    expect(failed[3]).toBe('<td class="nowrap">14:30 UTC</td>');
+    expect(failed[4]).toBe('<td><span class="job-error">Request timed out</span></td>');
+    const ok = cells(jobRow(html, 'security.diff'));
+    expect(ok[2]).toContain('<span class="badge tone-ok">OK</span>');
+    expect(ok[4]).toBe('<td><span class="muted">—</span></td>');
+  });
+
+  it('puts a Run now button on each runnable job only, and lists a runnable job that never ran', () => {
+    expect(jobRow(html, 'usage.check')).toContain('<button class="button button-small" type="button" data-run-job="usage.check"');
+    expect(jobRow(html, 'security.diff')).toContain('data-run-job="security.diff"');
+    expect(jobRow(html, 'core.heartbeat')).not.toContain('<button');
+    expect(html.match(/data-run-job=/g)).toHaveLength(2);
+    const fresh = renderServicePage({ ...EMPTY, service: { jobs: [], alerts: [], runnable: [{ name: 'core.heartbeat', interval: '1d' }] } });
+    const row = cells(tableRows(fresh, 0)[0] ?? '');
+    expect(row[0]).toBe('<td class="nowrap">core.heartbeat</td>');
+    expect(row[2]).toContain('<span class="badge tone-none">Not run</span>');
+    expect(row[3]).toBe('<td class="nowrap"><span class="muted">never</span></td>');
+    expect(row[5]).toContain('data-run-job="core.heartbeat"');
+  });
+
+  it('shows the sent alerts newest first with a dot and a badge per severity, Info in grey', () => {
+    const rows = tableRows(html, 1);
+    expect(rows).toHaveLength(3);
+    expect(cells(rows[0] ?? '')[1]).toContain('<span class="dot tone-over" aria-hidden="true"></span><span class="badge tone-over">Critical</span>');
+    expect(cells(rows[1] ?? '')[1]).toContain('<span class="badge tone-warn">Warning</span>');
+    expect(cells(rows[2] ?? '')[1]).toContain('<span class="dot tone-none" aria-hidden="true"></span><span class="badge tone-none">Info</span>');
+    expect(cells(rows[2] ?? '')[2]).toBe('<td>core.heartbeat</td>');
+  });
+
+  it('shows both empty states with no job and no alert', () => {
+    const empty = renderServicePage(EMPTY);
+    expect(empty).toContain('<p class="empty">No job has run yet.</p>');
+    expect(empty).toContain('<p class="empty">No alert sent yet.</p>');
+    expect(empty).not.toContain('<table');
+  });
+});
+
 describe('page shell', () => {
   it('puts the page type on <main> and one header on every page type', () => {
     for (const view of VIEWS) {
@@ -541,7 +615,7 @@ describe('page render', () => {
       service: {
         jobs: [{ job: evil, startedAt: NOW, finishedAt: NOW, status: 'error', error: evil }],
         alerts: [{ title: evil, severity: 'critical', sentAt: NOW }],
-        runnable: [evil],
+        runnable: [{ name: evil, interval: '15m' }],
       },
     };
     const html = renderPage(TEMPLATE, overview);

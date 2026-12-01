@@ -484,6 +484,11 @@ describe('flarealoy run', () => {
     expect(overview.generatedAt).toBe('2026-11-25T00:00:00.000Z');
     // The heartbeat ran before the probe, so its run is in the service section.
     expect(overview.service.jobs.map((j) => j.job)).toEqual(['core.heartbeat']);
+    // The jobs the loop runs, with the interval of each, for the Schedule column and Run now.
+    expect(overview.service.runnable).toEqual([
+      { name: 'core.heartbeat', interval: '1d' },
+      { name: 'test.probe', interval: '10m' },
+    ]);
     expect(overview.usage.accounts).toEqual([]);
     expect(overview.security.zones).toEqual([]);
   });

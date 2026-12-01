@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { securitySectionSchema, type SecuritySection } from '../modules/security/core/overview.js';
 import { usageSectionSchema, type UsageSection } from '../modules/usage/core/overview.js';
 import { SEVERITIES, type Severity } from './notifier.js';
-import type { JobRun } from './scheduler.js';
+import { formatInterval, type Job, type JobRun } from './scheduler.js';
 
 /** The sent alerts the service section shows. */
 export const ALERT_COUNT = 20;
@@ -29,13 +29,22 @@ export const alertViewSchema = z.strictObject({
   sentAt: z.string(),
 });
 
+export const runnableJobViewSchema = z.strictObject({
+  name: z.string(),
+  /** The interval as formatInterval writes it: `15m`, `2h`, `1d`. */
+  interval: z.string(),
+});
+
 export const serviceSectionSchema = z.strictObject({
   /** The last run of every job that has run, by job name. */
   jobs: z.array(jobRunViewSchema),
   /** The last 20 sent alerts, newest first. */
   alerts: z.array(alertViewSchema),
-  /** The jobs the service runs now, which the Run now button can start, in registration order. */
-  runnable: z.array(z.string()),
+  /**
+   * The jobs the service runs now, with their interval, in registration order. The Run now button
+   * can start each of them. Empty outside the service, so no job has a known interval there.
+   */
+  runnable: z.array(runnableJobViewSchema),
 });
 
 export const overviewSchema = z.strictObject({
@@ -47,6 +56,7 @@ export const overviewSchema = z.strictObject({
 
 export type JobRunView = z.infer<typeof jobRunViewSchema>;
 export type AlertView = z.infer<typeof alertViewSchema>;
+export type RunnableJobView = z.infer<typeof runnableJobViewSchema>;
 export type ServiceSection = z.infer<typeof serviceSectionSchema>;
 export type Overview = z.infer<typeof overviewSchema>;
 
@@ -56,7 +66,7 @@ export interface ServiceOverviewInput {
   /** ALERTS_SQL.recent with ALERT_ROWS, newest first. */
   alerts: readonly { title: string; severity: Severity; sentAt: string }[];
   /** The jobs of the running service; empty outside the service. */
-  runnable?: readonly string[];
+  runnable?: readonly Pick<Job, 'name' | 'intervalMs'>[];
 }
 
 /**
@@ -76,7 +86,8 @@ export function buildServiceSection(input: ServiceOverviewInput): ServiceSection
   const jobs = [...input.jobs]
     .sort((a, b) => a.job.localeCompare(b.job))
     .map((run): JobRunView => ({ job: run.job, startedAt: run.startedAt, finishedAt: run.finishedAt, status: run.status, error: run.error }));
-  return { jobs, alerts, runnable: [...(input.runnable ?? [])] };
+  const runnable = (input.runnable ?? []).map((job): RunnableJobView => ({ name: job.name, interval: formatInterval(job.intervalMs) }));
+  return { jobs, alerts, runnable };
 }
 
 /** Joins the three sections into the overview document. */

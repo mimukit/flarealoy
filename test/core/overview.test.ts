@@ -53,6 +53,22 @@ describe('the service section', () => {
     ]);
   });
 
+  it('gives each job of the running service its interval, and no job outside the service', () => {
+    const jobs = [
+      { name: 'core.heartbeat', intervalMs: 86_400_000 },
+      { name: 'usage.check', intervalMs: 900_000 },
+      { name: 'security.diff', intervalMs: 7_200_000 },
+    ];
+    const service = readOverview(db, NOW, jobs).service;
+    expect(service.runnable).toEqual([
+      { name: 'core.heartbeat', interval: '1d' },
+      { name: 'usage.check', interval: '15m' },
+      { name: 'security.diff', interval: '2h' },
+    ]);
+    expect(overviewSchema.shape.service.parse(service)).toEqual(service);
+    expect(readOverview(db, NOW).service.runnable).toEqual([]);
+  });
+
   it('shows the last 20 sent alerts, newest first, without the keys', () => {
     const log = sqliteAlertLog(db);
     for (let i = 1; i <= 25; i++) {

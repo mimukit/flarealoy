@@ -59,8 +59,6 @@ function empty(text) {
   return `<p class="empty">${escapeHtml(text)}</p>`;
 }
 
-// runButton has no user yet: the jobs table of the service page (Phase 5) uses it.
-
 /** The Run now button of a job the service runs; app.js sends POST /api/run on a click. */
 function runButton(name) {
   return `<button class="button button-small" type="button" data-run-job="${escapeHtml(name)}" aria-label="Run ${escapeHtml(name)} now">Run now</button>`;
@@ -93,6 +91,8 @@ const ICONS = {
   severity: icon('<path d="M8 2 14.5 13.5h-13Z"/><path d="M8 6.5v3M8 11.5v.01"/>'),
   title: icon('<path d="M2.5 4h11M2.5 8h11M2.5 12h7"/>'),
   chevron: icon('<path d="m4 6 4 4 4-4"/>'),
+  job: icon('<rect x="1.5" y="4.5" width="13" height="9" rx="1.5"/><path d="M5.5 4.5v-2h5v2M1.5 8.5h13"/>'),
+  pulse: icon('<path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/>'),
 };
 
 /**
@@ -558,13 +558,111 @@ export function renderAccountPage(overview, accountId, tabValue, rangeValue) {
   return `${head}\n${body}`;
 }
 
-/** The service page (`/service`). */
+// The service page
+
+/** The badge text of the last run of a job. */
+const RUN_LABELS = { ok: 'OK', error: 'Failed' };
+
+/**
+ * An interval text of formatInterval (src/core/scheduler.ts) in words: `15m` is "every 15 min",
+ * `2h` is "every 2 h", `1h` is "hourly", `1d` is "daily"; null (not known outside the service) is null.
+ */
+export function scheduleText(interval) {
+  if (interval === null || interval === undefined) return null;
+  const match = /^(\d+)([smhd])$/.exec(interval);
+  if (match === null) return `every ${interval}`;
+  const count = Number(match[1]);
+  const unit = match[2];
+  if (count === 1 && unit === 'h') return 'hourly';
+  if (count === 1 && unit === 'd') return 'daily';
+  if (unit === 'd') return `every ${count} days`;
+  return `every ${count} ${{ s: 's', m: 'min', h: 'h' }[unit]}`;
+}
+
+/**
+ * The rows of the jobs table, by job name: every job the service runs now or that has a last run,
+ * with its last run (or null), its interval (null when the service does not run it) and whether
+ * Run now can start it.
+ */
+export function serviceJobs(overview) {
+  const { jobs, runnable } = overview.service;
+  const names = [...new Set([...runnable.map((job) => job.name), ...jobs.map((run) => run.job)])].sort((a, b) => a.localeCompare(b));
+  return names.map((name) => {
+    const job = runnable.find((item) => item.name === name);
+    return { name, run: jobs.find((run) => run.job === name) ?? null, interval: job?.interval ?? null, runnable: job !== undefined };
+  });
+}
+
+function jobRow(overview, job) {
+  const schedule = scheduleText(job.interval);
+  const tone = job.run === null ? 'none' : job.run.status === 'ok' ? 'ok' : 'over';
+  const label = job.run === null ? 'Not run' : RUN_LABELS[job.run.status] ?? job.run.status;
+  const last = job.run === null ? '<span class="muted">never</span>' : escapeHtml(formatTime(job.run.finishedAt, overview.generatedAt));
+  const error = job.run?.error ? `<span class="job-error">${escapeHtml(job.run.error)}</span>` : '<span class="muted">—</span>';
+  return `<tr>
+<td class="nowrap">${escapeHtml(job.name)}</td>
+<td class="nowrap">${schedule === null ? '<span class="muted">—</span>' : escapeHtml(schedule)}</td>
+<td><span class="severity">${dot(tone)}${badge(tone, label)}</span></td>
+<td class="nowrap">${last}</td>
+<td>${error}</td>
+<td class="run-cell">${job.runnable ? runButton(job.name) : ''}</td>
+</tr>`;
+}
+
+function jobsPanel(overview, jobs) {
+  const body =
+    jobs.length === 0
+      ? empty('No job has run yet.')
+      : `<div class="table-wrap">
+<table class="table jobs-table" aria-labelledby="jobs-title">
+<thead><tr>
+${[headerCell('Job', 'job'), headerCell('Schedule', 'until'), headerCell('State', 'pulse'), headerCell('Last run', 'clock'), headerCell('Error', 'severity'), '<th scope="col"><span class="visually-hidden">Run now</span></th>'].join('\n')}
+</tr></thead>
+<tbody>
+${jobs.map((job) => jobRow(overview, job)).join('\n')}
+</tbody>
+</table>
+</div>`;
+  return `<section class="panel" aria-labelledby="jobs-title">
+<h2 id="jobs-title" class="panel-title">Jobs</h2>
+${body}
+</section>`;
+}
+
+function recentAlertsPanel(overview) {
+  const alerts = overview.service.alerts;
+  const body =
+    alerts.length === 0
+      ? empty('No alert sent yet.')
+      : `<div class="table-wrap">
+<table class="table alerts-table" aria-labelledby="recent-alerts-title">
+<thead><tr>
+${[headerCell('Time', 'clock'), headerCell('Severity', 'severity'), headerCell('Title', 'title')].join('\n')}
+</tr></thead>
+<tbody>
+${alerts.map((alert) => alertRow(overview, alert)).join('\n')}
+</tbody>
+</table>
+</div>`;
+  return `<section class="panel" aria-labelledby="recent-alerts-title">
+<h2 id="recent-alerts-title" class="panel-title">Recent alerts</h2>
+${body}
+</section>`;
+}
+
+/**
+ * The service page (`/service`): the header panel with the service state, the job count and the
+ * time of the last run, then the Jobs table with Run now and the last sent alerts, newest first.
+ */
 export function renderServicePage(overview) {
-  const jobs = overview.service.jobs;
-  const facts = [`${dot(serviceState(overview))}${escapeHtml(serviceStateText(overview))}`, escapeHtml(plural(jobs.length, 'job', 'jobs'))];
-  const last = jobs.reduce((latest, job) => (latest === null || job.finishedAt > latest ? job.finishedAt : latest), null);
+  const jobs = serviceJobs(overview);
+  const text = serviceStateText(overview);
+  const facts = [`${dot(serviceState(overview))}${escapeHtml(`${text.charAt(0).toUpperCase()}${text.slice(1)}`)}`, escapeHtml(plural(jobs.length, 'job', 'jobs'))];
+  const last = overview.service.jobs.reduce((latest, job) => (latest === null || job.finishedAt > latest ? job.finishedAt : latest), null);
   if (last !== null) facts.push(`Last run ${escapeHtml(formatTime(last, overview.generatedAt))}`);
-  return pageHead('Service', facts);
+  return `${pageHead('Service', facts)}
+${jobsPanel(overview, jobs)}
+${recentAlertsPanel(overview)}`;
 }
 
 /** The page of a path or an account that does not exist, in the same shell. */
