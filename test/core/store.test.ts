@@ -12,6 +12,7 @@ import { exportDatabase, importDatabase, isEmpty, MEMORY, openDatabase, resolveD
 import { MIGRATIONS } from '../../src/modules/security/core/store-sql.js';
 import { StoreError as SecurityStoreError } from '../../src/modules/security/core/store.js';
 import { openSqliteStore } from '../../src/modules/security/node/sqlite-store.js';
+import { usageModule } from '../../src/modules/usage/core/module.js';
 
 const UPGRADE = 'the database schema is newer than this flarealoy; upgrade flarealoy';
 const FIXTURE = readFileSync(new URL('./fixtures/flarewall-export-v1.json', import.meta.url), 'utf8');
@@ -67,7 +68,11 @@ describe('open and migrate', () => {
   it('a new database gets every module migration and one version key per module', () => {
     const db = openDatabase(MEMORY);
     try {
-      expect(meta(db)).toEqual({ 'schema_version.core': String(CORE_MIGRATIONS.length), 'schema_version.security': String(MIGRATIONS.length) });
+      expect(meta(db)).toEqual({
+        'schema_version.core': String(CORE_MIGRATIONS.length),
+        'schema_version.security': String(MIGRATIONS.length),
+        'schema_version.usage': String(usageModule.migrations.length),
+      });
       expect(isEmpty(db)).toBe(true);
     } finally {
       db.close();
@@ -101,19 +106,20 @@ describe('open and migrate', () => {
     const after = new DatabaseSync(path);
     try {
       for (const table of TABLES) expect(rows(after, table)).toEqual(before[table]);
-      expect(meta(after)).toEqual({ 'schema_version.core': String(CORE_MIGRATIONS.length), 'schema_version.security': '1' });
+      expect(meta(after)).toEqual({ 'schema_version.core': String(CORE_MIGRATIONS.length), 'schema_version.security': '1', 'schema_version.usage': '1' });
     } finally {
       after.close();
     }
   });
 
-  it('stops on a newer schema_version.security, a newer core, an unknown module, or a newer old key, and writes nothing', () => {
+  it('stops on a newer schema_version.security, a newer core, a newer usage module, an unknown module, or a newer old key, and writes nothing', () => {
     const path = join(dir, 'f.sqlite');
     openDatabase(path, { create: true }).close();
     for (const [sql, key] of [
       [`UPDATE meta SET value = '99' WHERE key = 'schema_version.security'`, 'schema_version.security'],
       [`UPDATE meta SET value = '99' WHERE key = 'schema_version.core'`, 'schema_version.core'],
-      [`INSERT INTO meta VALUES ('schema_version.usage', '1')`, 'schema_version.usage'],
+      [`UPDATE meta SET value = '99' WHERE key = 'schema_version.usage'`, 'schema_version.usage'],
+      [`INSERT INTO meta VALUES ('schema_version.nosuch', '1')`, 'schema_version.nosuch'],
     ] as const) {
       const copy = join(dir, `${key}.sqlite`);
       writeFileSync(copy, readFileSync(path));
@@ -155,8 +161,8 @@ describe('export and import', () => {
       importDatabase(db, parseExport(FIXTURE, MODULES), 'memory');
       const out = exportDatabase(db);
       expect(Object.keys(out)).toEqual(['flarealoy_export', 'schema_versions', 'tables']);
-      expect(out.schema_versions).toEqual({ core: CORE_MIGRATIONS.length, security: 1 });
-      expect(Object.keys(out.tables)).toEqual(['core_accounts', 'core_zones', ...TABLES]);
+      expect(out.schema_versions).toEqual({ core: CORE_MIGRATIONS.length, security: 1, usage: 1 });
+      expect(Object.keys(out.tables)).toEqual(['core_accounts', 'core_zones', ...TABLES, 'usage_samples']);
       expect(out.tables.core_accounts).toEqual([]);
       // A flarewall export has no core zones; the security.diff job adds them on its first run.
       expect(out.tables.core_zones).toEqual([]);
@@ -205,7 +211,7 @@ describe('export and import', () => {
     expect(() => parseExport(JSON.stringify({ ...fixture, extra: [] }), MODULES)).toThrow('not a flarealoy export: extra: unknown table');
     const flarealoy = { flarealoy_export: 1, schema_versions: { core: 1, security: 1 }, tables: { core_accounts: [], core_zones: [], revisions: [{ id: 1 }], backups: [], runs: [], run_zones: [] } };
     expect(() => parseExport(JSON.stringify(flarealoy), MODULES)).toThrow(/^not a flarealoy export: tables\.revisions\.0\.kind/);
-    expect(() => parseExport(JSON.stringify({ ...flarealoy, schema_versions: { core: 1, usage: 1 } }), MODULES)).toThrow('not a flarealoy export: schema_versions.usage: unknown module');
+    expect(() => parseExport(JSON.stringify({ ...flarealoy, schema_versions: { core: 1, nosuch: 1 } }), MODULES)).toThrow('not a flarealoy export: schema_versions.nosuch: unknown module');
     expect(() => parseExport(JSON.stringify({ ...flarealoy, schema_versions: { core: 1 } }), MODULES)).toThrow('not a flarealoy export: tables.revisions: module security has no schema version');
   });
 });

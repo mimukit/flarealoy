@@ -3,12 +3,13 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { parseInterval, type Job } from '../core/scheduler.js';
 import { securityJobs, type SecurityJobDeps } from '../modules/security/node/jobs.js';
+import { usageJobs, type UsageJobDeps } from '../modules/usage/node/jobs.js';
 
 export interface JobContext {
   env: Record<string, string | undefined>;
   db: DatabaseSync;
-  /** Fakes for tests: the Cloudflare API factory, the alert channel and the clock. */
-  deps?: SecurityJobDeps;
+  /** Fakes for tests: the Cloudflare API factory, the usage API, the alert channel, the fetch and the clock. */
+  deps?: SecurityJobDeps & UsageJobDeps;
 }
 
 /** The default heartbeat interval. */
@@ -26,5 +27,5 @@ function heartbeat(env: Record<string, string | undefined>): Job[] {
 
 /** Every registered job. Throws SchedulerError for a bad interval variable. */
 export function registeredJobs(context: JobContext): Job[] {
-  return [...heartbeat(context.env), ...securityJobs(context.env, context.db, context.deps)];
+  return [...heartbeat(context.env), ...securityJobs(context.env, context.db, context.deps), ...usageJobs(context.env, context.db, context.deps)];
 }

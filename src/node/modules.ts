@@ -3,5 +3,6 @@
 // tables in this order.
 import type { StoreModule } from '../core/store.js';
 import { securityModule } from '../modules/security/core/module.js';
+import { usageModule } from '../modules/usage/core/module.js';
 
-export const MODULES: readonly StoreModule[] = [securityModule];
+export const MODULES: readonly StoreModule[] = [securityModule, usageModule];

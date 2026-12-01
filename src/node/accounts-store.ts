@@ -38,7 +38,7 @@ export function accountStore(db: DatabaseSync): AccountStore {
       const current = get(accountId);
       if (current === undefined) throw missing(accountId);
       const next = { ...current, ...change };
-      db.prepare(ACCOUNT_SQL.update).run(next.label, next.plan, next.tokenEnv, accountId);
+      db.prepare(ACCOUNT_SQL.update).run(next.label, next.plan, next.limits, next.tokenEnv, accountId);
       return get(accountId) as Account;
     },
     remove(accountId: string): void {

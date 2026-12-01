@@ -68,7 +68,7 @@ describe('flarealoy export and import', () => {
     expect(statSync(file).mode & 0o777).toBe(0o600);
     const out = JSON.parse(readFileSync(file, 'utf8')) as { schema_versions: unknown; tables: Record<string, unknown> };
     const source = JSON.parse(FIXTURE) as Record<string, unknown>;
-    expect(out.schema_versions).toEqual({ core: CORE_MIGRATIONS.length, security: 1 });
+    expect(out.schema_versions).toEqual({ core: CORE_MIGRATIONS.length, security: 1, usage: 1 });
     for (const table of TABLES) expect(out.tables[table]).toEqual(source[table]);
     expect((await cli(['security', 'log'])).out.split('\n')).toHaveLength(6);
   });

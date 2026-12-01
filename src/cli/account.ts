@@ -13,14 +13,17 @@ import {
 } from '../core/accounts.js';
 import { StoreError } from '../core/store.js';
 import type { Io } from '../modules/security/cli/run.js';
+import { applyLimitSpecs, METRICS, parseOverrides } from '../modules/usage/core/limits.js';
 
 export const ACCOUNT_USAGE = `Usage: flarealoy account <command> [options]
 
 Commands:
   add <account-id> --label <text> --plan free|paid [--token-env <NAME>]
                     Add a Cloudflare account
-  list              Print one line per account: ID, plan, token variable, label
+  list              Print one line per account: ID, plan, token variable, label, and the
+                    limit overrides when the account has any
   set <account-id> [--label <text>] [--plan free|paid] [--token-env <NAME>]
+                   [--limit <metric>=<n|default>]...
                     Change an account; --token-env CLOUDFLARE_API_TOKEN goes back to the default
   remove <account-id>
                     Remove an account
@@ -30,11 +33,22 @@ Options:
   --plan free|paid      The Cloudflare plan of the account
   --token-env <NAME>    The variable that holds the read token of this account
                         (default: CLOUDFLARE_API_TOKEN). flarealoy stores the name, never the token.
+  --limit <metric>=<n|default>
+                        Set the daily limit of one usage metric for this account, such as
+                        hyperdrive.queries=200000; default goes back to the plan limit.
+                        Repeat it for more metrics. The metrics: ${METRICS.map((m) => m.id).join(', ')}
   -h, --help            Show this help`;
 
-/** One `account list` line: account ID, plan, token variable, label. */
+/**
+ * One `account list` line: account ID, plan, token variable, label, then
+ * `limits <metric>=<n>[,<metric>=<n>]` when the account has limit overrides.
+ */
 export function accountLine(account: Account): string {
-  return [account.accountId, account.plan, tokenVariable(account), account.label].join('  ');
+  const overrides = parseOverrides(account.limits);
+  const limits = METRICS.filter((m) => overrides[m.id] !== undefined).map((m) => `${m.id}=${overrides[m.id]}`);
+  const fields = [account.accountId, account.plan, tokenVariable(account), account.label];
+  if (limits.length > 0) fields.push(`limits ${limits.join(',')}`);
+  return fields.join('  ');
 }
 
 /** Runs `flarealoy account <command>` and returns the exit code. */
@@ -48,6 +62,7 @@ export async function runAccount(argv: string[], env: Record<string, string | un
         label: { type: 'string' },
         plan: { type: 'string' },
         'token-env': { type: 'string' },
+        limit: { type: 'string', multiple: true },
         help: { type: 'boolean', short: 'h' },
       },
     });
@@ -61,9 +76,9 @@ export async function runAccount(argv: string[], env: Record<string, string | un
     io.out(ACCOUNT_USAGE);
     return 0;
   }
-  const { label, plan, 'token-env': tokenEnv } = parsed.values;
+  const { label, plan, 'token-env': tokenEnv, limit } = parsed.values;
   const noOptions = (name: string): boolean => {
-    if (label === undefined && plan === undefined && tokenEnv === undefined) return true;
+    if (label === undefined && plan === undefined && tokenEnv === undefined && limit === undefined) return true;
     io.err(`account ${name} takes no options`);
     return false;
   };
@@ -79,6 +94,10 @@ export async function runAccount(argv: string[], env: Record<string, string | un
         }
         if (label === undefined || plan === undefined) {
           io.err('account add needs --label and --plan');
+          return 2;
+        }
+        if (limit !== undefined) {
+          io.err('account add takes no --limit; add the account, then run flarealoy account set --limit');
           return 2;
         }
         const account = { accountId: checkAccountId(rest[0]), label: checkLabel(label), plan: checkPlan(plan), tokenEnv: tokenEnv === undefined ? null : checkTokenEnv(tokenEnv) };
@@ -111,11 +130,14 @@ export async function runAccount(argv: string[], env: Record<string, string | un
         if (label !== undefined) change.label = checkLabel(label);
         if (plan !== undefined) change.plan = checkPlan(plan);
         if (tokenEnv !== undefined) change.tokenEnv = checkTokenEnv(tokenEnv);
-        if (Object.keys(change).length === 0) {
-          io.err('account set needs --label, --plan or --token-env');
+        // Check the specs once on no overrides, so a bad spec stops before the database opens.
+        if (limit !== undefined) applyLimitSpecs(null, limit);
+        if (Object.keys(change).length === 0 && limit === undefined) {
+          io.err('account set needs --label, --plan, --token-env or --limit');
           return 2;
         }
         act = (accounts) => {
+          if (limit !== undefined) change.limits = applyLimitSpecs(accounts.get(accountId)?.limits ?? null, limit);
           const changed = accounts.set(accountId, change);
           io.out(`changed account ${changed.accountId}: ${accountLine(changed)}`);
         };

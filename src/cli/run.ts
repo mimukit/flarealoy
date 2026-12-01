@@ -1,12 +1,12 @@
 // The flarealoy command line: the platform dispatcher. It stops on the old FLAREWALL_DB variable,
 // prints the top-level usage, runs the platform data commands (init, export, import) and
-// test-alert, and passes
-// the rest of argv to a module's run().
+// test-alert, and passes the rest of argv to a module's run().
 import { exportText, parseExport, StoreError } from '../core/store.js';
 import { run as runSecurity, type Io, type RunDeps } from '../modules/security/cli/run.js';
+import type { UsageDeps } from '../modules/usage/cli/run.js';
 import { runTestAlert, type TestAlertDeps } from './test-alert.js';
 
-export type { Io, RunDeps, TestAlertDeps };
+export type { Io, RunDeps, TestAlertDeps, UsageDeps };
 
 const USAGE = `Usage: flarealoy <module> <command> [options]
        flarealoy <command> [options]
@@ -22,8 +22,10 @@ Commands:
 
 Modules:
   security <command>  Keep the Cloudflare zones on one security baseline
+  usage <command>     Alert before an account reaches a Cloudflare plan limit
 
 Run flarealoy security --help for the security commands.
+Run flarealoy usage --help for the usage commands.
 
 Options:
   -h, --help          Show this help
@@ -41,7 +43,17 @@ Environment:
   FLAREALOY_SECURITY_DIFF_INTERVAL
                       The run interval of the security.diff job, which diffs every
                       inventory zone and sends the drift alerts: 15m, 24h, 1d, or off
-                      (default: 24h)`;
+                      (default: 24h)
+  FLAREALOY_USAGE_CHECK_INTERVAL
+                      The run interval of the usage.check job, which reads the usage of
+                      every account and sends the plan limit alerts: 15m, 1h, or off
+                      (default: 15m)
+  FLAREALOY_USAGE_RETENTION
+                      The age past which usage.check deletes usage samples, such as 30d
+                      (default: 90d)
+  FLAREALOY_USAGE_HEARTBEAT_URL
+                      A push monitor URL (Uptime Kuma, Gatus) that usage.check sends a GET
+                      to after each run without failures (default: none)`;
 
 const OLD_DB = 'FLAREWALL_DB is gone; flarealoy reads FLAREALOY_DB. To move old data: flarewall export <file>, then flarealoy import <file>';
 
@@ -50,7 +62,7 @@ export async function run(
   argv: string[],
   env: Record<string, string | undefined>,
   io: Io,
-  deps: RunDeps & TestAlertDeps = {},
+  deps: RunDeps & TestAlertDeps & UsageDeps = {},
 ): Promise<number> {
   const [name, ...rest] = argv;
   if (name === '--help' || name === '-h') {
@@ -68,6 +80,11 @@ export async function run(
   switch (name) {
     case 'security':
       return runSecurity(rest, env, io, deps);
+    case 'usage': {
+      // A dynamic import, so node:sqlite loads only after main.ts filters its warning.
+      const { runUsage } = await import('../modules/usage/cli/run.js');
+      return runUsage(rest, env, io, deps);
+    }
     case 'account': {
       const { runAccount } = await import('./account.js');
       return runAccount(rest, env, io);

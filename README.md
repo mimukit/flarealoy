@@ -3,11 +3,11 @@
 Flarealoy manages and monitors Cloudflare accounts. It has one command, `flarealoy`, with modules:
 
 - The `security` module keeps a set of Cloudflare zones on one security baseline. You write the rules once in a baseline. Flarealoy applies them to each zone, checks every zone for drift on a schedule, sends an alert when a zone drifts, and shows the state of all zones on one screen. Every edit to the baseline or a zone inventory is a revision you can list, diff and roll back.
-- A `usage` module that alerts before an account reaches a Cloudflare plan limit comes later, from its own plan.
+- The `usage` module alerts before an account reaches a Cloudflare plan limit. It reads the daily usage of each account (Hyperdrive queries, Workers requests, and KV reads, writes, deletes and lists) and compares it with the Free plan limit, or with a limit you set for the account. See [Usage metrics](#usage-metrics) for the limits. `flarealoy usage check` prints the usage now.
 
 The security module targets the Cloudflare Free plan: 5 custom rules, 1 rate limiting rule with a 10 second period, and no `matches` operator.
 
-Flarealoy keeps all its data (the accounts, the baseline, each zone's inventory, the backups, the drift runs and the sent alerts) in one SQLite file. In normal use that file is on your server, in the Docker volume of the `flarealoy run` service, and you run every command in that container over SSH.
+Flarealoy keeps all its data (the accounts, the baseline, each zone's inventory, the backups, the drift runs, the usage samples and the sent alerts) in one SQLite file. In normal use that file is on your server, in the Docker volume of the `flarealoy run` service, and you run every command in that container over SSH.
 
 > [!WARNING]
 > Flarealoy was called flarewall before 2026-11-25. The `mimukit/flarewall` GitHub URL now opens this repo. No `flarewall` package was ever published to npm, and this project publishes none: install `flarealoy`, and do not install a package named `flarewall`. To bring your old data, see [Move your flarewall data](#move-your-flarewall-data).
@@ -45,6 +45,14 @@ These variables set the job intervals. Each takes a value such as `15m`, `24h` o
 |----------|-----|---------|
 | `FLAREALOY_SECURITY_DIFF_INTERVAL` | `security.diff`: diffs every inventory zone with the read token, records the run as `flarealoy security diff` does, and sends the drift alerts | `24h` |
 | `FLAREALOY_HEARTBEAT_INTERVAL` | `core.heartbeat`: does nothing, so its log line shows that the service runs | `24h` |
+| `FLAREALOY_USAGE_CHECK_INTERVAL` | `usage.check`: reads the usage of every account with its read token, stores one sample per metric, and sends the plan limit alerts | `15m` |
+
+Two more variables change `usage.check`. Set them in Dokploy too.
+
+| Variable | What it does | Default |
+|----------|--------------|---------|
+| `FLAREALOY_USAGE_RETENTION` | `usage.check` deletes the usage samples older than this age in each run, such as `30d`. `off` is not valid. | `90d` |
+| `FLAREALOY_USAGE_HEARTBEAT_URL` | A push monitor URL, such as an Uptime Kuma or Gatus push URL. After each `usage.check` run without failures, the job sends a GET to it, so the monitor alerts you when the pushes stop. The URL holds a secret token: flarealoy names only its host in errors. | none |
 
 ## Run commands over SSH
 
@@ -88,13 +96,19 @@ Top-level commands:
 |---------|--------------|
 | `flarealoy init` | Creates the database file when it is missing and runs every module migration. |
 | `flarealoy account add <account-id> --label <text> --plan free\|paid [--token-env <NAME>]` | Adds a Cloudflare account. `--token-env` names the variable that holds the read token of this account; see [Tokens](#tokens). |
-| `flarealoy account list` | Prints one line per account: ID, plan, token variable and label. |
-| `flarealoy account set <account-id> [--label <text>] [--plan free\|paid] [--token-env <NAME>]` | Changes an account. `--token-env CLOUDFLARE_API_TOKEN` goes back to the default. |
+| `flarealoy account list` | Prints one line per account: ID, plan, token variable and label, then `limits <metric>=<n>` when the account has limit overrides. |
+| `flarealoy account set <account-id> [--label <text>] [--plan free\|paid] [--token-env <NAME>] [--limit <metric>=<n\|default>]...` | Changes an account. `--token-env CLOUDFLARE_API_TOKEN` goes back to the default. `--limit hyperdrive.queries=200000` sets the daily limit of one usage metric for this account, and `--limit hyperdrive.queries=default` goes back to the plan limit. Repeat `--limit` for more metrics. A paid account has usage limits only for the metrics you set. |
 | `flarealoy account remove <account-id>` | Removes an account. |
 | `flarealoy export <file>` | Writes every table of every module to one new JSON file, with mode 0600. It never overwrites a file. |
 | `flarealoy import <file\|->` | Loads an export file, or stdin for `-`, into an empty database. It also loads a flarewall export. It never merges. |
 | `flarealoy test-alert` | Sends one test alert through the configured alert channel. |
 | `flarealoy run` | Runs every registered job on its interval until SIGTERM or SIGINT. The Docker image runs this command. |
+
+Usage commands:
+
+| Command | What it does |
+|---------|--------------|
+| `flarealoy usage check [<account-id>]` | Reads today's usage (UTC) of every account, or of one, with the account's read token, and prints one table: account label, metric, used, limit, percent, the total projected at 00:00 UTC from the rate of the last 60 minutes, and the time to the reset. A paid account without limit overrides shows `paid plan, no limits`. A failed read prints the account and the error on stderr, and the other accounts still print. |
 
 Security zone commands:
 
@@ -138,6 +152,19 @@ Every command prints its usage with `--help`, for example `flarealoy security --
 
 Each backup is one row in the database: the zone's ruleset phases, `always_use_https`, `browser_check`, and Bot Fight Mode as JSON. Flarealoy prints the backup id. Every backup stays; there is no prune.
 
+## Usage metrics
+
+The `usage` module reads these metrics in one GraphQL request for each account. Every limit is a daily Free plan limit that resets at 00:00 UTC. The limits were checked against the Cloudflare docs on 2026-12-01. Use the metric ID in `flarealoy account set --limit`.
+
+| Metric ID | Metric | Free plan limit per day | Source |
+|-----------|--------|-------------------------|--------|
+| `hyperdrive.queries` | Hyperdrive queries | 100,000 | [Hyperdrive limits](https://developers.cloudflare.com/hyperdrive/platform/limits/) |
+| `workers.requests` | Workers requests | 100,000 | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| `kv.reads` | KV reads | 100,000 | [KV limits](https://developers.cloudflare.com/kv/platform/limits/) |
+| `kv.writes` | KV writes | 1,000 | [KV limits](https://developers.cloudflare.com/kv/platform/limits/) |
+| `kv.deletes` | KV deletes | 1,000 | [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
+| `kv.lists` | KV lists | 1,000 | [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
+
 ## Exit codes
 
 | Command | 0 | 1 | 2 |
@@ -145,6 +172,7 @@ Each backup is one row in the database: the zone's ruleset phases, `always_use_h
 | `security status`, `security diff` | every zone in sync or not managed | a zone has drift or legacy rules | an error, such as an API failure or a bad data file |
 | `security apply`, `security restore` | every zone succeeded or was declined | not used | a zone failed (limit, API error, read-back mismatch), a missing token, or a usage error |
 | `test-alert` | the channel accepted the message | the delivery failed | no channel is configured, the database is missing, or a usage error |
+| `usage check` | every read worked | a read failed, such as a GraphQL error or a missing token | the database is missing, an unknown account ID, or a usage error |
 | `security tui` | quit, and no write failed | not used | a write failed, or stdin is not a terminal |
 | every other command | done | not used | an error, a refusal, or a usage error |
 
@@ -154,9 +182,9 @@ Flarealoy reads Cloudflare API tokens from environment variables only, and never
 
 | Variable | Used by |
 |----------|---------|
-| `CLOUDFLARE_API_TOKEN` | The read token: `security add`, `status`, `diff`, the dry runs of `apply` and `restore`, the TUI, and the `security.diff` job. When only `CLOUDFLARE_WRITE_TOKEN` is set, reads use that one. |
+| `CLOUDFLARE_API_TOKEN` | The read token: `security add`, `status`, `diff`, the dry runs of `apply` and `restore`, the TUI, the `security.diff` job, and `usage check`. When only `CLOUDFLARE_WRITE_TOKEN` is set, reads use that one. |
 | `CLOUDFLARE_WRITE_TOKEN` | The write token: `security apply --write`, `security restore --write`, and the TUI write keys. Without it they refuse, for example with `security apply --write needs CLOUDFLARE_WRITE_TOKEN`. |
-| The variable an account names with `--token-env` | The read token for that account, when the main read token cannot see it. Flarealoy stores the variable name, never the token. No command reads it yet: the security commands and the `security.diff` job use `CLOUDFLARE_API_TOKEN`. On the server, the variable also reaches the container only when you add it to the compose `environment:` block. |
+| The variable an account names with `--token-env` | The read token for that account, when the main read token cannot see it. Flarealoy stores the variable name, never the token. `usage check` reads it for that account. The security commands and the `security.diff` job use `CLOUDFLARE_API_TOKEN`. On the server, the variable also reaches the container only when you add it to the compose `environment:` block. |
 
 On the server, set both tokens as environment values in Dokploy. Make each one a user token scoped to the zones you manage:
 
@@ -168,6 +196,7 @@ On the server, set both tokens as environment values in Dokploy. Make each one a
 | Single Redirect (Dynamic URL Redirects) | Read | Edit | the redirect rules phase |
 | Zone Settings | Read | Edit | `always_use_https` and Browser Integrity Check |
 | Bot Management | Read | Edit | Bot Fight Mode |
+| Account Analytics (account permission) | Read | not needed | `usage check`: the GraphQL Analytics usage of each account |
 
 The exact rulesets permission for a zone-level phase read is not yet checked against a live zone. If a read fails with a 403, the error names the phase; add the matching rulesets permission.
 
@@ -193,6 +222,28 @@ The file holds your private data, so Flarealoy creates it with mode `0600` in a 
 
 Flarealoy never copies, syncs, or uploads the file. Back it up with a Dokploy volume backup. `flarealoy export <file>` also writes a JSON text copy, and `flarealoy import <file>` rebuilds a database from it in a new, empty file.
 
+## Roll back the usage module
+
+The usage module adds the `usage_samples` table and the `schema_version.usage` key to the database. A flarealoy build without the usage module refuses a file that holds that key, with `the database schema is newer than this flarealoy; upgrade flarealoy`. So to go back to a build from before the usage module, deploying the previous image is not enough. Do one of these two steps:
+
+1. Restore the Dokploy volume backup from before the deploy. This loses every write after the backup.
+2. Or remove the usage data, then deploy the previous image. This keeps the security data and the accounts written after the deploy. The limit overrides stay in the accounts, and the previous build ignores them.
+
+For step 2, stop the `flarealoy` service in Dokploy first, so no job writes during the change. Then run this on the server. It starts a one-off container from the stopped service's image with the same volume, and runs the SQL against `$FLAREALOY_DB` with `node:sqlite` in one transaction:
+
+```sh
+c=$(docker ps -aqf label=com.docker.compose.service=flarealoy)
+docker run --rm -i --volumes-from "$c" "$(docker inspect -f '{{.Config.Image}}' "$c")" \
+  node -e 'const { DatabaseSync } = require("node:sqlite"); const db = new DatabaseSync(process.env.FLAREALOY_DB); db.exec(require("node:fs").readFileSync(0, "utf8")); db.close();' <<'SQL'
+BEGIN IMMEDIATE;
+DROP TABLE IF EXISTS usage_samples;
+DELETE FROM meta WHERE key = 'schema_version.usage';
+COMMIT;
+SQL
+```
+
+Node prints an `ExperimentalWarning` for `node:sqlite`; that is expected. Then deploy the previous image in Dokploy.
+
 ## What the baseline covers
 
 - Block requests to non-standard edge ports.
@@ -215,6 +266,7 @@ This repo holds code and a generic default baseline. Your accounts, zone invento
 - [docs/plans/0002-plan-flarewall-tui-2026-10-21.md](docs/plans/0002-plan-flarewall-tui-2026-10-21.md): the TUI.
 - [docs/plans/0003-plan-d1-data-store-2026-10-21.md](docs/plans/0003-plan-d1-data-store-2026-10-21.md): the SQLite data store.
 - [docs/plans/0004-plan-flarealoy-migration-2026-11-25.md](docs/plans/0004-plan-flarealoy-migration-2026-11-25.md): the move from flarewall to Flarealoy, the server and the alerts.
+- [docs/plans/0005-plan-usage-module-2026-12-01.md](docs/plans/0005-plan-usage-module-2026-12-01.md): the usage module and its plan limit alerts.
 
 ## Stack
 

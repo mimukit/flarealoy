@@ -33,6 +33,8 @@ export interface AccountChange {
   label?: string;
   plan?: Plan;
   tokenEnv?: string | null;
+  /** The limit overrides as JSON text; null removes every override. */
+  limits?: string | null;
 }
 
 /** A wrong account argument or a missing account. The CLI prints the message and exits 2. */
@@ -115,6 +117,6 @@ export const ACCOUNT_SQL = {
   list: `SELECT id, account_id, label, plan, limits, token_env FROM core_accounts ORDER BY id`,
   get: `SELECT id, account_id, label, plan, limits, token_env FROM core_accounts WHERE account_id = ?`,
   insert: `INSERT INTO core_accounts (account_id, label, plan, token_env) VALUES (?, ?, ?, ?)`,
-  update: `UPDATE core_accounts SET label = ?, plan = ?, token_env = ? WHERE account_id = ?`,
+  update: `UPDATE core_accounts SET label = ?, plan = ?, limits = ?, token_env = ? WHERE account_id = ?`,
   remove: `DELETE FROM core_accounts WHERE account_id = ?`,
 } as const;

@@ -1,0 +1,10 @@
+{
+  "data": null,
+  "errors": [
+    {
+      "message": "not authorized for that account",
+      "path": ["viewer", "accounts"],
+      "extensions": { "code": "authz", "timestamp": "2026-12-01T10:57:31.456Z" }
+    }
+  ]
+}
