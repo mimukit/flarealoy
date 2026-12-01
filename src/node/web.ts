@@ -1,14 +1,14 @@
-// Node-only: the read-only web monitor that `flarealoy run` starts next to the scheduler. One
-// node:http server with a PIN screen, a global wrong PIN limit, in-memory sessions, and five routes:
-// GET /, POST /login, POST /logout, GET /api/overview and GET /assets/<file>. It never writes to
-// Cloudflare. A request that fails gets 500 and one log line; a port that cannot open gets one log
+// Node-only: the web monitor that `flarealoy run` starts next to the scheduler. One node:http
+// server with a PIN screen, a global wrong PIN limit, in-memory sessions, and six routes: GET /,
+// POST /login, POST /logout, GET /api/overview, POST /api/run and GET /assets/<file>. It never
+// writes to Cloudflare: POST /api/run only asks the scheduler to run one of its jobs now. A request that fails gets 500 and one log line; a port that cannot open gets one log
 // line and no server, so the jobs run on without the page.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
 import { join } from 'node:path';
-import type { SchedulerLog } from '../core/scheduler.js';
+import type { JobRun, SchedulerLog } from '../core/scheduler.js';
 
 export const DEFAULT_WEB_PORT = 8080;
 export const MIN_PIN_LENGTH = 6;
@@ -54,6 +54,14 @@ export type OverviewProvider = (now: Date) => unknown | Promise<unknown>;
 /** The HTML of GET / with a session, built at `now`. Phase 4 plugs the server-rendered page in here. */
 export type PageRenderer = (now: Date) => string | Promise<string>;
 
+/** The scheduler side of POST /api/run: the JobTrigger of the running loop. */
+export interface JobRunner {
+  /** The names of the jobs the loop runs. */
+  jobs(): string[];
+  /** Runs a job now; resolves with the run, or undefined when the service stopped first. */
+  request(name: string): Promise<JobRun | undefined>;
+}
+
 export interface WebServerOptions {
   pin: string;
   port: number;
@@ -71,6 +79,8 @@ export interface WebServerOptions {
    * so every asset is 404.
    */
   assetsDir?: string | readonly string[];
+  /** The jobs POST /api/run can start. Default: none, so the route answers 404. */
+  jobs?: JobRunner;
 }
 
 export interface WebServer {
@@ -118,7 +128,7 @@ function pinScreen(message?: string): string {
     'flarealoy: PIN',
     `<main class="pin-card">
 <h1 class="brand">flarealoy</h1>
-<p class="pin-sub">Cloudflare monitor (read-only)</p>
+<p class="pin-sub">Cloudflare monitor</p>
 ${error}<form method="post" action="/login">
 <label class="visually-hidden" for="pin">PIN</label>
 <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" required autofocus>
@@ -190,7 +200,19 @@ const JSON_TYPE = 'application/json; charset=utf-8';
 const TEXT = 'text/plain; charset=utf-8';
 
 /** The routes and the methods each one takes. A path not listed is a GET-only 404. */
-const ALLOW: Record<string, string> = { '/': 'GET', '/api/overview': 'GET', '/login': 'POST', '/logout': 'POST' };
+const ALLOW: Record<string, string> = { '/': 'GET', '/api/overview': 'GET', '/api/run': 'POST', '/login': 'POST', '/logout': 'POST' };
+
+/**
+ * True when the request comes from this page. A browser sends Origin on every POST from a script;
+ * a request without it (curl) passes, because the session cookie and the JSON body still guard it.
+ */
+function sameOrigin(req: IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  if (origin === undefined) return true;
+  const host = req.headers.host;
+  if (host === undefined || !URL.canParse(origin)) return false;
+  return new URL(origin).host === host;
+}
 
 /** Starts the web server. Returns undefined, after one log line, when the port cannot open. */
 export async function startWebServer(options: WebServerOptions): Promise<WebServer | undefined> {
@@ -243,6 +265,37 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
     send(res, 401, HTML, pinScreen('Wrong PIN.'));
   }
 
+  /**
+   * POST /api/run with {"job": "<name>"}: asks the scheduler to run the job now and answers when
+   * the run ends, with {"run": <the recorded run>}. A run that already waits or runs is joined.
+   * Only a JSON body from this page is taken, so a form on another site cannot start a run.
+   */
+  async function runJob(req: IncomingMessage, res: ServerResponse, at: Date): Promise<void> {
+    const json = (status: number, value: unknown) => send(res, status, JSON_TYPE, JSON.stringify(value), { 'Cache-Control': 'no-store' });
+    if (!hasSession(req, at.getTime())) return json(401, { error: 'no session' });
+    if (!sameOrigin(req)) return json(403, { error: 'the request comes from another site' });
+    if (!(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) return json(415, { error: 'send a JSON body' });
+    let name: unknown;
+    try {
+      name = (JSON.parse(await readBody(req)) as { job?: unknown } | null)?.job;
+    } catch (error) {
+      if (error instanceof BodyTooLarge) throw error;
+      return json(400, { error: 'the body is not JSON' });
+    }
+    if (typeof name !== 'string' || name === '') return json(400, { error: 'the body needs a job name' });
+    const runner = options.jobs;
+    if (runner === undefined || !runner.jobs().includes(name)) return json(404, { error: `no job ${name}` });
+    log.out(line(`run now: ${name}`));
+    let run: JobRun | undefined;
+    try {
+      run = await runner.request(name);
+    } catch (error) {
+      return json(503, { error: (error as Error).message });
+    }
+    if (run === undefined) return json(503, { error: 'the service stopped before the run ended' });
+    return json(200, { run });
+  }
+
   async function asset(res: ServerResponse, name: string): Promise<void> {
     const dot = name.lastIndexOf('.');
     const type = dot > 0 ? ASSET_TYPES[name.slice(dot)] : undefined;
@@ -274,6 +327,8 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
       case '/api/overview':
         if (!hasSession(req, at.getTime())) return send(res, 401, JSON_TYPE, JSON.stringify({ error: 'no session' }), { 'Cache-Control': 'no-store' });
         return send(res, 200, JSON_TYPE, JSON.stringify(await overview(at)), { 'Cache-Control': 'no-store' });
+      case '/api/run':
+        return runJob(req, res, at);
       case '/login':
         return login(req, res);
       case '/logout': {

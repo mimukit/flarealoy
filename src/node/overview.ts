@@ -27,8 +27,8 @@ const toSample = (row: Row): SampleRow => ({
   used: Number(row.used),
 });
 
-/** The overview document of the database at `now`. */
-export function readOverview(db: DatabaseSync, now: Date): Overview {
+/** The overview document of the database at `now`. `runnable` names the jobs the Run now button can start. */
+export function readOverview(db: DatabaseSync, now: Date, runnable: readonly string[] = []): Overview {
   const all = (sql: string, ...params: SQLInputValue[]) => db.prepare(sql).all(...params) as Row[];
   const accounts = accountStore(db).list();
   const days = usageOverviewDays(now);
@@ -71,12 +71,13 @@ export function readOverview(db: DatabaseSync, now: Date): Overview {
       }),
     ),
     alerts: all(ALERTS_SQL.recent, ALERT_ROWS).map((row) => ({ title: row.title as string, severity: row.severity as Severity, sentAt: row.sent_at as string })),
+    runnable,
   });
 
   return buildOverview({ usage, security, service }, now);
 }
 
 /** The web server's overview source on an open database. The caller owns the handle. */
-export function overviewProvider(db: DatabaseSync): OverviewProvider {
-  return (now) => readOverview(db, now);
+export function overviewProvider(db: DatabaseSync, runnable: () => readonly string[] = () => []): OverviewProvider {
+  return (now) => readOverview(db, now, runnable());
 }

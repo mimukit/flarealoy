@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { startWebServer, webConfig, type WebServer, type WebServerOptions } from '../../src/node/web.js';
+import type { JobRun } from '../../src/core/scheduler.js';
+import { startWebServer, webConfig, type JobRunner, type WebServer, type WebServerOptions } from '../../src/node/web.js';
 
 const PIN = '271828';
 const MIN = 60_000;
@@ -148,6 +149,72 @@ describe('web server', () => {
     const res = await s.login(PIN, { 'x-forwarded-proto': 'https' });
     expect(res.status).toBe(303);
     expect(res.headers.get('set-cookie')).toMatch(/; Max-Age=2592000; Secure$/);
+  });
+
+  describe('POST /api/run', () => {
+    const RUN: JobRun = { job: 'usage.check', startedAt: '2026-12-01T00:00:00.000Z', finishedAt: '2026-12-01T00:00:07.000Z', status: 'ok', error: null };
+
+    function runner(result: JobRun | 'stopped' = RUN): JobRunner & { asked: string[] } {
+      const asked: string[] = [];
+      return { asked, jobs: () => ['security.diff', 'usage.check'], request: async (name) => (asked.push(name), result === 'stopped' ? undefined : result) };
+    }
+
+    const post = (s: Awaited<ReturnType<typeof start>>, cookie: string, body: string, headers: Record<string, string> = {}) =>
+      s.get('/api/run', { method: 'POST', headers: { cookie, 'content-type': 'application/json', ...headers }, body });
+
+    it('runs a job for a session and answers with the run, never cached, with one log line', async () => {
+      const jobs = runner();
+      const s = await start({ jobs });
+      const cookie = await s.session();
+      const res = await post(s, cookie, JSON.stringify({ job: 'usage.check' }), { origin: s.base });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(await res.json()).toEqual({ run: RUN });
+      expect(jobs.asked).toEqual(['usage.check']);
+      expect(s.out).toContain('2026-12-01T00:00:00.000Z flarealoy web: run now: usage.check');
+    });
+
+    it('gives 401 without a session and runs nothing', async () => {
+      const jobs = runner();
+      const s = await start({ jobs });
+      const res = await post(s, '', JSON.stringify({ job: 'usage.check' }));
+      expect(res.status).toBe(401);
+      expect(jobs.asked).toEqual([]);
+    });
+
+    it('refuses a form body (415) and a request from another origin (403)', async () => {
+      const jobs = runner();
+      const s = await start({ jobs });
+      const cookie = await s.session();
+      const form = await post(s, cookie, 'job=usage.check', { 'content-type': 'application/x-www-form-urlencoded' });
+      expect(form.status).toBe(415);
+      const other = await post(s, cookie, JSON.stringify({ job: 'usage.check' }), { origin: 'https://evil.example.com' });
+      expect(other.status).toBe(403);
+      expect(jobs.asked).toEqual([]);
+    });
+
+    it('gives 400 to a body that is not JSON or has no job name, and 404 to an unknown job', async () => {
+      const jobs = runner();
+      const s = await start({ jobs });
+      const cookie = await s.session();
+      expect((await post(s, cookie, '{')).status).toBe(400);
+      expect((await post(s, cookie, JSON.stringify({}))).status).toBe(400);
+      const unknown = await post(s, cookie, JSON.stringify({ job: 'core.nothing' }));
+      expect(unknown.status).toBe(404);
+      expect(await unknown.json()).toEqual({ error: 'no job core.nothing' });
+      expect(jobs.asked).toEqual([]);
+    });
+
+    it('gives 404 when the server has no jobs, and 503 when the service stopped before the run ended', async () => {
+      const none = await start();
+      const cookie = await none.session();
+      expect((await post(none, cookie, JSON.stringify({ job: 'usage.check' }))).status).toBe(404);
+      await server?.close();
+      const stopped = await start({ jobs: runner('stopped') });
+      const res = await post(stopped, await stopped.session(), JSON.stringify({ job: 'usage.check' }));
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: 'the service stopped before the run ended' });
+    });
   });
 
   it('gives 401 JSON on /api/overview without a session, and the overview with one, never cached', async () => {

@@ -185,6 +185,17 @@ a {
   padding: 0.35rem 0.85rem;
 }
 
+.button-small {
+  min-height: 28px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
 .icon-button {
   display: inline-grid;
   place-items: center;

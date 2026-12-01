@@ -96,10 +96,11 @@ const FULL: Overview = overviewSchema.parse({
       { title: 'example.org: drift found', severity: 'warning', sentAt: '2026-12-01T03:00:04.000Z' },
       { title: 'core.heartbeat', severity: 'info', sentAt: '2026-11-30T00:00:00.000Z' },
     ],
+    runnable: ['security.diff', 'usage.check'],
   },
 });
 
-const EMPTY: Overview = { generatedAt: NOW, usage: { accounts: [] }, security: { zones: [] }, service: { jobs: [], alerts: [] } };
+const EMPTY: Overview = { generatedAt: NOW, usage: { accounts: [] }, security: { zones: [] }, service: { jobs: [], alerts: [], runnable: [] } };
 
 /** Every script tag in the HTML, with its attributes and its body. */
 function scripts(html: string): { attrs: string; body: string }[] {
@@ -163,6 +164,7 @@ describe('page render', () => {
       service: {
         jobs: [{ job: evil, startedAt: NOW, finishedAt: NOW, status: 'error', error: evil }],
         alerts: [{ title: evil, severity: 'critical', sentAt: NOW }],
+        runnable: [evil],
       },
     };
     const html = renderPage(TEMPLATE, overview);
