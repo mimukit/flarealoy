@@ -1,13 +1,15 @@
 // The scheduler: the core loop on a fake clock, the interval text, and the `flarealoy run` service
 // on a SQLite file with its core_job_runs rows.
 import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { run } from '../../src/cli/run.js';
+import { overviewSchema } from '../../src/core/overview.js';
 import { formatInterval, parseInterval, runScheduler, STOP_GRACE_MS, type Job, type JobRun, type JobRunStore, type SchedulerClock } from '../../src/core/scheduler.js';
 import { registeredJobs } from '../../src/node/jobs.js';
-import { runService, sqliteJobRuns } from '../../src/node/scheduler.js';
+import { runService, sqliteJobRuns, type ServiceOptions } from '../../src/node/scheduler.js';
 import { MEMORY, openDatabase } from '../../src/node/sqlite-store.js';
 
 const MIN = 60_000;
@@ -345,11 +347,11 @@ describe('flarealoy run', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  async function service(start: number, until: number, env: Record<string, string> = {}) {
+  async function service(start: number, until: number, env: Record<string, string> = {}, options: Partial<ServiceOptions> = {}) {
     const controller = new AbortController();
     const clock = fakeClock(start, until, controller);
     const c = capture();
-    const code = await runService({ FLAREALOY_DB: path, FLAREALOY_SECURITY_DIFF_INTERVAL: 'off', FLAREALOY_USAGE_CHECK_INTERVAL: 'off', ...env }, c.log, { clock, signal: controller.signal });
+    const code = await runService({ FLAREALOY_DB: path, FLAREALOY_SECURITY_DIFF_INTERVAL: 'off', FLAREALOY_USAGE_CHECK_INTERVAL: 'off', ...env }, c.log, { clock, signal: controller.signal, ...options });
     return { code, ...c };
   }
 
@@ -357,6 +359,7 @@ describe('flarealoy run', () => {
     const r = await service(T0, T0 + MIN);
     expect(r.code).toBe(0);
     expect(r.out).toEqual([
+      '2026-11-25T00:00:00.000Z flarealoy run: web page off; set FLAREALOY_WEB_PIN to turn it on',
       '2026-11-25T00:00:00.000Z flarealoy run: core.heartbeat every 1d',
       '2026-11-25T00:00:00.000Z job core.heartbeat ok 0ms',
       '2026-11-25T00:01:00.000Z flarealoy run: stopped',
@@ -415,6 +418,133 @@ describe('flarealoy run', () => {
     const r = await service(T0, T0 + MIN, { FLAREALOY_HEARTBEAT_INTERVAL: 'often' });
     expect(r.code).toBe(2);
     expect(r.err).toEqual(['FLAREALOY_HEARTBEAT_INTERVAL must be a positive interval such as 15m, 24h or 1d, or off; got: often']);
+  });
+
+  it('a FLAREALOY_WEB_PIN of 5 characters exits 2 before any job runs', async () => {
+    const r = await service(T0, T0 + MIN, { FLAREALOY_WEB_PIN: '12345' });
+    expect(r.code).toBe(2);
+    expect(r.err).toEqual(['FLAREALOY_WEB_PIN must have at least 6 characters; it has 5']);
+    expect(r.out).toEqual([]);
+  });
+
+  it('a bad FLAREALOY_WEB_PORT exits 2 before any job runs', async () => {
+    const r = await service(T0, T0 + MIN, { FLAREALOY_WEB_PIN: '271828', FLAREALOY_WEB_PORT: 'web' });
+    expect(r.code).toBe(2);
+    expect(r.err).toEqual(['FLAREALOY_WEB_PORT must be a port number from 0 to 65535; got: web']);
+    expect(r.out).toEqual([]);
+  });
+
+  it('serves the web page while the jobs run, and closes it when the service stops', async () => {
+    let port = 0;
+    const seen: number[] = [];
+    const probe: Job = {
+      name: 'test.probe',
+      intervalMs: 10 * MIN,
+      run: async () => {
+        seen.push((await fetch(`http://127.0.0.1:${port}/`)).status);
+      },
+    };
+    const r = await service(T0, T0 + MIN, { FLAREALOY_WEB_PIN: '271828', FLAREALOY_HEARTBEAT_INTERVAL: 'off' }, {
+      extraJobs: () => [probe],
+      web: { host: '127.0.0.1', port: 0, onListening: (p) => void (port = p) },
+    });
+    expect(r.code).toBe(0);
+    expect(r.err).toEqual([]);
+    expect(r.out[0]).toBe(`2026-11-25T00:00:00.000Z flarealoy web: listening on 127.0.0.1:${port}`);
+    expect(seen).toEqual([200]);
+    await expect(fetch(`http://127.0.0.1:${port}/`)).rejects.toThrow();
+  });
+
+  it('serves the overview of the database on /api/overview to a session, in the overview schema', async () => {
+    let port = 0;
+    const bodies: unknown[] = [];
+    const probe: Job = {
+      name: 'test.probe',
+      intervalMs: 10 * MIN,
+      run: async () => {
+        const base = `http://127.0.0.1:${port}`;
+        const login = await fetch(`${base}/login`, {
+          method: 'POST',
+          redirect: 'manual',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ pin: '271828' }).toString(),
+        });
+        const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+        const res = await fetch(`${base}/api/overview`, { headers: { cookie } });
+        bodies.push(res.status, await res.json());
+      },
+    };
+    const r = await service(T0, T0 + MIN, { FLAREALOY_WEB_PIN: '271828' }, {
+      extraJobs: () => [probe],
+      web: { host: '127.0.0.1', port: 0, onListening: (p) => void (port = p) },
+    });
+    expect(r.code).toBe(0);
+    expect(bodies[0]).toBe(200);
+    const overview = overviewSchema.parse(bodies[1]);
+    expect(overview.generatedAt).toBe('2026-11-25T00:00:00.000Z');
+    // The heartbeat ran before the probe, so its run is in the service section.
+    expect(overview.service.jobs.map((j) => j.job)).toEqual(['core.heartbeat']);
+    expect(overview.usage.accounts).toEqual([]);
+    expect(overview.security.zones).toEqual([]);
+  });
+
+  it('serves the rendered page on / to a session, and the page assets with their content types', async () => {
+    let port = 0;
+    const got: { path: string; status: number; type: string | null; body: string }[] = [];
+    const probe: Job = {
+      name: 'test.probe',
+      intervalMs: 10 * MIN,
+      run: async () => {
+        const base = `http://127.0.0.1:${port}`;
+        const login = await fetch(`${base}/login`, {
+          method: 'POST',
+          redirect: 'manual',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ pin: '271828' }).toString(),
+        });
+        const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+        for (const path of ['/', '/assets/app.js', '/assets/render.js', '/assets/theme.js', '/assets/style.css', '/assets/uPlot.iife.min.js', '/assets/uPlot.min.css']) {
+          const res = await fetch(base + path, { headers: { cookie } });
+          got.push({ path, status: res.status, type: res.headers.get('content-type'), body: await res.text() });
+        }
+      },
+    };
+    const r = await service(T0, T0 + MIN, { FLAREALOY_WEB_PIN: '271828' }, {
+      extraJobs: () => [probe],
+      web: { host: '127.0.0.1', port: 0, onListening: (p) => void (port = p) },
+    });
+    expect(r.code).toBe(0);
+    expect(r.err).toEqual([]);
+    expect(got.map(({ path, status, type }) => [path, status, type])).toEqual([
+      ['/', 200, 'text/html; charset=utf-8'],
+      ['/assets/app.js', 200, 'text/javascript; charset=utf-8'],
+      ['/assets/render.js', 200, 'text/javascript; charset=utf-8'],
+      ['/assets/theme.js', 200, 'text/javascript; charset=utf-8'],
+      ['/assets/style.css', 200, 'text/css; charset=utf-8'],
+      ['/assets/uPlot.iife.min.js', 200, 'text/javascript; charset=utf-8'],
+      ['/assets/uPlot.min.css', 200, 'text/css; charset=utf-8'],
+    ]);
+    const page = got[0]?.body ?? '';
+    expect(page).toContain('<main id="overview"');
+    expect(page).toContain('Updated 00:00 UTC');
+    expect(page).toContain('No usage data yet');
+    expect(page).toContain('core.heartbeat');
+    expect(got[5]?.body).toContain('uPlot');
+  });
+
+  it('a web port in use logs one line and the jobs still run', async () => {
+    const busy: Server = createServer();
+    await new Promise<void>((resolve) => busy.listen(0, '127.0.0.1', resolve));
+    const address = busy.address();
+    const port = typeof address === 'object' && address !== null ? address.port : 0;
+    try {
+      const r = await service(T0, T0 + MIN, { FLAREALOY_WEB_PIN: '271828', FLAREALOY_WEB_PORT: String(port) }, { web: { host: '127.0.0.1' } });
+      expect(r.code).toBe(0);
+      expect(r.err).toEqual([`2026-11-25T00:00:00.000Z flarealoy web: cannot listen on 127.0.0.1:${port} (EADDRINUSE); the jobs run without the web page`]);
+      expect(r.out).toContain('2026-11-25T00:00:00.000Z job core.heartbeat ok 0ms');
+    } finally {
+      await new Promise((resolve) => busy.close(resolve));
+    }
   });
 
   it('the dispatcher lists run in the usage and refuses arguments to run', async () => {

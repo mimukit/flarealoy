@@ -1,0 +1,698 @@
+/* flarealoy web monitor. Light theme by default; dark from the device setting, or from the
+   data-theme attribute that theme.js and the toggle set. State colors: green under 70% or in sync,
+   yellow from 70% or drift or legacy, red at 100% or error, grey for old data and no verdict. Every
+   color comes with a text label. */
+
+:root {
+  color-scheme: light;
+  --bg: #eef0f3;
+  --panel: #ffffff;
+  --panel-2: #f6f7f9;
+  --border: #d9dde3;
+  --text: #15181d;
+  --muted: #5b636e;
+  --accent: #5a5fd6;
+  --accent-text: #ffffff;
+  --ok: #1f9d4c;
+  --ok-bg: #d8f3e1;
+  --ok-text: #0f5c2b;
+  --warn: #d9a400;
+  --warn-bg: #fbefc2;
+  --warn-text: #6b4f00;
+  --over: #dc3b3b;
+  --over-bg: #fbdcdc;
+  --over-text: #8a1c1c;
+  --none: #7b8490;
+  --none-bg: #e6e9ee;
+  --none-text: #3d444d;
+  --old: #8a929c;
+  --chart-past: rgba(91, 99, 110, 0.32);
+  --chart-limit: #3d444d;
+  --chart-history: #5a5fd6;
+  --grid: rgba(91, 99, 110, 0.16);
+  --track: #e3e6eb;
+  --focus: #3b5bdb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0d0f13;
+    --panel: #15181e;
+    --panel-2: #1b1f26;
+    --border: #2a2f38;
+    --text: #e8eaee;
+    --muted: #9aa2ad;
+    --accent: #8b8ff7;
+    --accent-text: #0d0f13;
+    --ok: #3cc46a;
+    --ok-bg: #1d4d2d;
+    --ok-text: #b8f0c9;
+    --warn: #f2c230;
+    --warn-bg: #4d3f0f;
+    --warn-text: #fbe7a6;
+    --over: #f06060;
+    --over-bg: #5a1f22;
+    --over-text: #ffd0d0;
+    --none: #8a929c;
+    --none-bg: #2a2f38;
+    --none-text: #c9ced6;
+    --old: #6f7782;
+    --chart-past: rgba(170, 178, 189, 0.28);
+    --chart-limit: #c9ced6;
+    --chart-history: #8b8ff7;
+    --grid: rgba(170, 178, 189, 0.12);
+    --track: #2a2f38;
+    --focus: #8b8ff7;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d0f13;
+  --panel: #15181e;
+  --panel-2: #1b1f26;
+  --border: #2a2f38;
+  --text: #e8eaee;
+  --muted: #9aa2ad;
+  --accent: #8b8ff7;
+  --accent-text: #0d0f13;
+  --ok: #3cc46a;
+  --ok-bg: #1d4d2d;
+  --ok-text: #b8f0c9;
+  --warn: #f2c230;
+  --warn-bg: #4d3f0f;
+  --warn-text: #fbe7a6;
+  --over: #f06060;
+  --over-bg: #5a1f22;
+  --over-text: #ffd0d0;
+  --none: #8a929c;
+  --none-bg: #2a2f38;
+  --none-text: #c9ced6;
+  --old: #6f7782;
+  --chart-past: rgba(170, 178, 189, 0.28);
+  --chart-limit: #c9ced6;
+  --chart-history: #8b8ff7;
+  --grid: rgba(170, 178, 189, 0.12);
+  --track: #2a2f38;
+  --focus: #8b8ff7;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.6rem;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.icon {
+  display: inline-block;
+  vertical-align: -2px;
+  flex: none;
+}
+
+/* Buttons */
+
+.button,
+.icon-button,
+.button-primary {
+  font: inherit;
+  min-height: 36px;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 120ms ease-out;
+}
+
+.button,
+.icon-button {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.85rem;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+}
+
+.button-primary {
+  width: 100%;
+  border: 0;
+  padding: 0.55rem 1rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.button:active,
+.icon-button:active {
+  background: var(--panel-2);
+}
+
+.button-primary:active {
+  filter: brightness(0.92);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover,
+  .icon-button:hover {
+    background: var(--panel-2);
+  }
+
+  .button-primary:hover {
+    filter: brightness(1.06);
+  }
+
+  .row a:hover .zone-name {
+    text-decoration: underline;
+  }
+}
+
+@media (pointer: coarse) {
+  .button,
+  .icon-button,
+  .button-primary {
+    min-height: 44px;
+  }
+
+  .icon-button {
+    width: 44px;
+  }
+}
+
+/* The moon shows in the dark theme and the sun in the light theme, as in the mockup. */
+.icon-sun {
+  display: none;
+}
+
+:root[data-theme="light"] .icon-moon {
+  display: none;
+}
+
+:root[data-theme="light"] .icon-sun {
+  display: inline-block;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .icon-moon {
+    display: none;
+  }
+
+  :root:not([data-theme="dark"]) .icon-sun {
+    display: inline-block;
+  }
+}
+
+/* PIN screen */
+
+.pin-page {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.pin-card {
+  width: min(100%, 300px);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.75rem 1.25rem 1.25rem;
+  text-align: center;
+}
+
+.pin-card .brand {
+  font-size: 1.75rem;
+}
+
+.pin-sub {
+  color: var(--muted);
+  margin: 0.25rem 0 1.25rem;
+}
+
+.pin-card form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pin-card input {
+  font: inherit;
+  font-size: 16px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.pin-error {
+  color: var(--over-text);
+  background: var(--over-bg);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Header */
+
+.brand {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.top {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+}
+
+.top-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0.6rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
+.top-rule {
+  width: 1px;
+  height: 1.4rem;
+  background: var(--border);
+}
+
+.updated {
+  font-size: 0.95rem;
+}
+
+.poll-status {
+  color: var(--over-text);
+  font-size: 0.85rem;
+}
+
+.poll-status:empty {
+  display: none;
+}
+
+.top-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.top-actions form {
+  margin: 0;
+}
+
+/* Layout: one column on a phone, a grid of cards on a wide screen. */
+
+.overview {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  gap: 1rem;
+}
+
+.cards {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.columns {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.history-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 760px) {
+  .cards,
+  .history-grid {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  }
+
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.panel,
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  min-width: 0;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+/* Badges: a text label and a color for each state. */
+
+.badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.18rem 0.45rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.badge.tone-ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.badge.tone-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.badge.tone-over {
+  background: var(--over-bg);
+  color: var(--over-text);
+}
+
+.badge.tone-none,
+.badge.tone-old {
+  background: var(--none-bg);
+  color: var(--none-text);
+}
+
+/* Usage cards */
+
+/* minmax(0, 1fr): a drawn chart has a fixed pixel width, so an auto track would keep its old
+   width when the window gets narrower, and the chart would never get a smaller size. */
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+}
+
+.card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.resets {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+
+.resets strong {
+  color: var(--text);
+}
+
+.metric {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.65rem;
+}
+
+.metric-nodata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.metric-nodata + .metric-nodata {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.metric-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.metric-name {
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.metric-count {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.data-until {
+  font-size: 0.8rem;
+}
+
+.chart {
+  width: 100%;
+  min-width: 0;
+  min-height: 130px;
+}
+
+.chart-daily {
+  min-height: 120px;
+}
+
+.chart-empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 0.5rem 0;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bar-value {
+  font-weight: 600;
+  min-width: 3.2em;
+  text-align: right;
+}
+
+.bar {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 10px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--track);
+  overflow: hidden;
+  color: var(--ok);
+}
+
+.bar::-webkit-progress-bar {
+  background: var(--track);
+  border-radius: 5px;
+}
+
+.bar::-webkit-progress-value {
+  background: currentColor;
+  border-radius: 5px;
+}
+
+.bar::-moz-progress-bar {
+  background: currentColor;
+  border-radius: 5px;
+}
+
+.bar.tone-warn {
+  color: var(--warn);
+}
+
+.bar.tone-over {
+  color: var(--over);
+}
+
+.bar.tone-none,
+.bar.tone-old {
+  color: var(--old);
+}
+
+/* Old data: the whole card or metric turns grey. */
+
+.is-stale .metric-count,
+.is-stale .card-title,
+.is-stale .metric-name {
+  color: var(--muted);
+}
+
+.card.is-stale {
+  background: var(--panel-2);
+}
+
+.history figcaption {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.history {
+  margin: 0;
+  min-width: 0;
+}
+
+/* Rows: zones, jobs and alerts */
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.row-main {
+  flex: 1 1 10rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row-main a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.row-sub {
+  font-size: 0.8rem;
+}
+
+.row-time {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.row-error {
+  flex-basis: 100%;
+  color: var(--over-text);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.alert-row .row-time {
+  min-width: 5.5rem;
+}
+
+.alert-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* uPlot on the theme */
+
+.uplot {
+  font-family: inherit;
+}
+
+.uplot .u-axis {
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .icon-button,
+  .button-primary {
+    transition: none;
+  }
+}

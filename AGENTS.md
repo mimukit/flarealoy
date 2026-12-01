@@ -20,7 +20,7 @@ The current plan is `docs/plans/0004-plan-flarealoy-migration-2026-11-25.md`. It
 - Install: `pnpm install`
 - Typecheck: `pnpm typecheck`
 - Test: `pnpm test` (update render snapshots with `pnpm test -u` only after you check the change)
-- Build: `pnpm build` (compiles `src/` to `dist/` and copies `src/modules/security/baseline/default.yaml` to `dist/modules/security/baseline/`)
+- Build: `pnpm build` (compiles `src/` to `dist/`, then `scripts/copy-assets.mjs` copies `src/modules/security/baseline/default.yaml` to `dist/modules/security/baseline/`, and the web page files in `src/web/` and the uPlot files from `node_modules/uplot/dist/` to `dist/web/`)
 - Private string check: `FLAREALOY_PRIVATE_STRINGS='<one string per line>' pnpm check:private`
 - Package contents: `npm pack --dry-run`
 
