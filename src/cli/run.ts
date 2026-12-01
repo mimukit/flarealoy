@@ -53,7 +53,10 @@ Environment:
                       (default: 90d)
   FLAREALOY_USAGE_HEARTBEAT_URL
                       A push monitor URL (Uptime Kuma, Gatus) that usage.check sends a GET
-                      to after each run without failures (default: none)`;
+                      to after each run without failures (default: none)
+  FLAREALOY_WEB_PIN   The PIN of the web monitor that flarealoy run serves; at least 6
+                      characters. Not set: no web monitor
+  FLAREALOY_WEB_PORT  The port of the web monitor (default: 8080)`;
 
 const OLD_DB = 'FLAREWALL_DB is gone; flarealoy reads FLAREALOY_DB. To move old data: flarewall export <file>, then flarealoy import <file>';
 

@@ -24,6 +24,14 @@ describe('flarealoy dispatcher', () => {
     }
   });
 
+  it('the top-level usage lists the web monitor variables', async () => {
+    const c = capture();
+    expect(await run(['--help'], {}, c.io)).toBe(0);
+    const text = c.out.join('\n');
+    expect(text).toContain('  FLAREALOY_WEB_PIN   The PIN of the web monitor that flarealoy run serves; at least 6');
+    expect(text).toContain('  FLAREALOY_WEB_PORT  The port of the web monitor (default: 8080)');
+  });
+
   it('no arguments print the top-level usage on stderr and exit 2', async () => {
     const c = capture();
     expect(await run([], {}, c.io)).toBe(2);
