@@ -67,7 +67,7 @@ The module follows the security module. The pure parts go in `src/modules/usage/
 
 Rejected: Workers Paid for every production account ($5 per month each). It removes the Hyperdrive limit and makes the alert unnecessary for that account, but the owner keeps the account on the Free plan. It stays an option for the owner, outside this plan. Rejected: Cloudflare Monitors. The docs do not say that they can read Hyperdrive usage, and they give no Flarealoy history for the web monitor.
 
-### Phase 1: limits table, query and alert math
+### Phase 1: limits table, query and alert math (#24)
 
 - Add `src/modules/usage/core/limits.ts` with the Hyperdrive row, and `limitsFor(account)`: the plan limits with the account overrides, and no metrics for a paid account without overrides.
 - Add `src/modules/usage/core/query.ts`: the GraphQL query text for one account and one UTC day, and the parser that gives the day total and the count of the last 60 minutes of data for each metric. A GraphQL `errors` array or a missing account becomes a `UsageError`.
@@ -76,7 +76,7 @@ Rejected: Workers Paid for every production account ($5 per month each). It remo
 
 Done when: `pnpm test test/usage` passes, with tests for an account under 70%, at each level, over the limit, a projection at or above the limit, no projection alert under 25% of the limit, one message with the highest level when several are due, a paid account with and without an override, a GraphQL error response, and the day boundary at 00:00 UTC; `pnpm test test/core/purity.test.ts` passes.
 
-### Phase 2: `flarealoy usage check`
+### Phase 2: `flarealoy usage check` (#24)
 
 - Add the Node `UsageApi` adapter with `fetch`, the account-based rate limit header and the abort signal.
 - Add `src/modules/usage/cli/run.ts` with `usage check [<account-id>]` and `usage --help`, and route `usage` in `src/cli/run.ts`. Add `usage <command>` to the top-level help.
@@ -84,7 +84,7 @@ Done when: `pnpm test test/usage` passes, with tests for an account under 70%, a
 
 Done when: a CLI test with a fake `fetch` shows the table for two accounts and exit code 0; a second test with a GraphQL error shows exit code 1 and the error on stderr; `flarealoy usage check` with the real read token prints a Hyperdrive row for each Free plan account (a read-only check that the agent can run; do not paste account names into the repo).
 
-### Phase 3: samples table and limit overrides
+### Phase 3: samples table and limit overrides (#24)
 
 - Add the `usage` store module: migration 1 creates `usage_samples` (with `data_until`) and an index on `(account_id, metric, day)`. Register it in `src/node/modules.ts`.
 - Add the rollback SQL to the README, and a test that runs it.
@@ -92,7 +92,7 @@ Done when: a CLI test with a fake `fetch` shows the table for two accounts and e
 
 Done when: `pnpm test` passes with tests for the migration on a new file and on a file at the current version, an export and import round trip that carries `usage_samples`, `account set --limit hyperdrive.queries=200000` then `account list` showing the override, `--limit hyperdrive.queries=default` removing it, `--limit nope=1` exiting 2, and a test that runs the rollback SQL on a file with usage data, then opens it with only the core and security modules registered.
 
-### Phase 4: the `usage.check` job
+### Phase 4: the `usage.check` job (#24)
 
 - Add `src/modules/usage/core/check-job.ts`: for each account, read, write the samples, send the alerts due, handle the error key and its release, and delete the samples past the retention.
 - Add `src/modules/usage/node/jobs.ts` with `usage.check` on `FLAREALOY_USAGE_CHECK_INTERVAL` (default `15m`), the retention variable and the heartbeat GET. Register it in `src/node/jobs.ts`.
@@ -101,7 +101,7 @@ Done when: `pnpm test` passes with tests for the migration on a new file and on 
 
 Done when: `pnpm test` passes with job tests for one alert per level per day, no repeat in the same day, new alerts on the next UTC day, the error alert once and its release, retention, the heartbeat only after a successful run, the closing sample of the previous day in the first run after 00:00 UTC, `data_until` from the newest minute in the response, and the replay test: on the 2026-11-24 shaped curve the first alert goes out at least 4 hours before the curve reaches 100,000 and the 90% alert goes out before it reaches 100,000.
 
-### Phase 5: Workers and KV metrics
+### Phase 5: Workers and KV metrics (#24)
 
 - Add the rows `workers.requests`, `kv.reads`, `kv.writes`, `kv.deletes` and `kv.lists` to the limits table, with their source pages and check dates.
 - Extend the query and the parser to read them in the same request as Hyperdrive.
