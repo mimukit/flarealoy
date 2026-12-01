@@ -70,3 +70,20 @@ export interface SampleStore {
   /** Deletes samples with sampled_at before `cutoff` (ISO); returns the count. */
   deleteBefore(cutoff: string): number | Promise<number>;
 }
+
+/**
+ * The queries of the web monitor overview (src/modules/usage/core/overview.ts). Days are
+ * YYYY-MM-DD text, so a text compare orders them.
+ */
+export const OVERVIEW_SQL = {
+  /** The newest sample of each account and metric, of any day. */
+  latest: `SELECT s.account_id, s.metric, s.day, s.sampled_at, s.data_until, s.used FROM usage_samples s
+JOIN (SELECT max(id) AS id FROM usage_samples GROUP BY account_id, metric) m ON s.id = m.id
+ORDER BY s.account_id, s.metric`,
+  /** Every sample of the days from `?` on, for the day series. */
+  recent: `SELECT account_id, metric, day, sampled_at, data_until, used FROM usage_samples WHERE day >= ?
+ORDER BY account_id, metric, day, data_until, id`,
+  /** The highest total of each day from `?` on. */
+  daily: `SELECT account_id, metric, day, max(used) AS used FROM usage_samples WHERE day >= ?
+GROUP BY account_id, metric, day ORDER BY account_id, metric, day`,
+} as const;
