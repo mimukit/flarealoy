@@ -298,7 +298,7 @@ The web monitor is a quiet operations screen for one owner. It answers three que
 
 The page has three page types:
 
-- Overview (`/`): the Accounts table, then the Zones table, under one filter box.
+- Overview (`/`): the Accounts table under one filter box. Each account row carries its usage and the state of its zones; the zone list itself is on the account page.
 - Account page (`/account/<accountId>`): a header panel, a range picker, and the tabs Usage, Zones and Alerts.
 - Service page (`/service`): the jobs table with Run now, and the recent alerts table.
 
@@ -319,6 +319,7 @@ The state rules come from plan 0006 and do not change:
 - Usage: green under 70%, yellow from 70% to under 100%, red at 100% or more.
 - Zones: green for in sync, yellow for drift or legacy, red for error, grey for not managed or never checked.
 - Jobs: green for ok, red for failed.
+- Alerts: grey for info, yellow for warning, red for critical. Info is not green, because green means a good state.
 - Old data turns grey, whatever its percent.
 
 Every state color comes with a text label (a badge, the word next to a dot, or the percent). Never show a state by color alone.
@@ -349,9 +350,10 @@ Structure rules:
 
 - A list of items is a table, one row per item. Do not show a list of items as a grid of cards.
 - A group of related content is a panel: a title, an optional subtitle, and the content.
-- The parts of one item are tabs on its detail page. A tab bar spans the content width, and each tab has an icon and a name.
+- The parts of one item are tabs on its detail page. The tab bar sits inside the header panel of the detail page, under the meta line, and spans the panel width. Each tab has an icon and a name.
 - A detail page starts with a header panel: the item name, a meta line of facts separated by thin vertical rules (state dot and text, plan, counts, times), and on the right the range picker.
 - Charts sit in panels in a grid of two columns on a wide screen and one column under 760px.
+- Do not add a table to the overview unless each row has numbers a reader scans. A list of items with only a state belongs on a detail page, summed up as a count in its parent row.
 - Do not put a chart on the overview. The overview shows a number and a meter for each value, and the chart is one click away on the detail page.
 - Tabs and the range picker are links with query parameters (`?tab=`, `?range=`), so every view can be linked and reloaded.
 
