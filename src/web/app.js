@@ -1,7 +1,8 @@
 // The browser side of the flarealoy web monitor. It reads the first overview from the JSON data
 // block the server put in the page, draws the uPlot charts, asks /api/overview for new data every
 // 60 seconds and renders it with the same renderer as the server (render.js). A 401 means the
-// session ended, so the page reloads to show the PIN screen. The theme toggle keeps its choice in
+// session ended, so the page reloads to show the PIN screen. A Run now button sends POST /api/run
+// and renders the new overview when the run ends. The theme toggle keeps its choice in
 // localStorage. No inline script, style attribute or event handler: the CSP forbids them, so this
 // file sets every style through the CSSOM.
 import { renderMain, updatedText, formatTime } from './render.js';
@@ -15,6 +16,8 @@ const root = document.documentElement;
 let overview = null;
 /** @type {{ plot: any, observer: ResizeObserver }[]} */
 let charts = [];
+/** The jobs whose Run now request has not answered yet. */
+const runningJobs = new Set();
 
 function readFirstOverview() {
   const block = document.getElementById('overview-data');
@@ -190,7 +193,45 @@ function show(next) {
   const main = document.getElementById('overview');
   // renderMain escapes every value, so the string holds no markup from the data.
   if (main !== null) main.innerHTML = renderMain(next);
+  markRunning();
   drawCharts();
+}
+
+/** Keeps the button of a job that runs now disabled across a re-render. */
+function markRunning() {
+  for (const button of document.querySelectorAll('button[data-run-job]')) {
+    const running = runningJobs.has(button.getAttribute('data-run-job'));
+    button.disabled = running;
+    button.textContent = running ? 'Running…' : 'Run now';
+  }
+}
+
+async function runJob(name) {
+  if (runningJobs.has(name)) return;
+  runningJobs.add(name);
+  markRunning();
+  setStatus(`Running ${name}…`);
+  try {
+    const res = await fetch('/api/run', {
+      method: 'POST',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ job: name }),
+    });
+    if (res.status === 401) {
+      window.location.reload();
+      return;
+    }
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+    setStatus(body.run.status === 'ok' ? `${name} ran.` : `${name} failed: ${body.run.error}`);
+  } catch (error) {
+    setStatus(`${name} did not run: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    runningJobs.delete(name);
+    await poll(true);
+  }
 }
 
 function setStatus(text) {
@@ -199,9 +240,15 @@ function setStatus(text) {
 }
 
 let polling = false;
+/** A poll that was asked for while another ran; it runs when that one ends. */
+let pollAgain = false;
 
-async function poll() {
-  if (polling) return;
+/** Reads the overview again. `keepStatus` leaves the status line of a Run now click. */
+async function poll(keepStatus = false) {
+  if (polling) {
+    pollAgain = true;
+    return;
+  }
   polling = true;
   try {
     const res = await fetch('/api/overview', { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } });
@@ -211,12 +258,16 @@ async function poll() {
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     show(await res.json());
-    setStatus('');
+    if (!keepStatus) setStatus('');
   } catch {
     const at = new Date().toISOString();
     setStatus(`Update failed at ${formatTime(at, at)}; the next try is in 60 s.`);
   } finally {
     polling = false;
+    if (pollAgain) {
+      pollAgain = false;
+      void poll(true);
+    }
   }
 }
 
@@ -229,7 +280,13 @@ function start() {
   });
   overview = readFirstOverview();
   drawCharts();
-  window.setInterval(poll, POLL_MS);
+  // One listener on <main>, because each poll replaces the rows and their buttons.
+  document.getElementById('overview')?.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('button[data-run-job]') : null;
+    const name = button?.getAttribute('data-run-job');
+    if (name) void runJob(name);
+  });
+  window.setInterval(() => void poll(), POLL_MS);
 }
 
 start();

@@ -34,6 +34,8 @@ export const serviceSectionSchema = z.strictObject({
   jobs: z.array(jobRunViewSchema),
   /** The last 20 sent alerts, newest first. */
   alerts: z.array(alertViewSchema),
+  /** The jobs the service runs now, which the Run now button can start, in registration order. */
+  runnable: z.array(z.string()),
 });
 
 export const overviewSchema = z.strictObject({
@@ -53,6 +55,8 @@ export interface ServiceOverviewInput {
   jobs: readonly JobRun[];
   /** ALERTS_SQL.recent with ALERT_ROWS, newest first. */
   alerts: readonly { title: string; severity: Severity; sentAt: string }[];
+  /** The jobs of the running service; empty outside the service. */
+  runnable?: readonly string[];
 }
 
 /**
@@ -72,7 +76,7 @@ export function buildServiceSection(input: ServiceOverviewInput): ServiceSection
   const jobs = [...input.jobs]
     .sort((a, b) => a.job.localeCompare(b.job))
     .map((run): JobRunView => ({ job: run.job, startedAt: run.startedAt, finishedAt: run.finishedAt, status: run.status, error: run.error }));
-  return { jobs, alerts };
+  return { jobs, alerts, runnable: [...(input.runnable ?? [])] };
 }
 
 /** Joins the three sections into the overview document. */

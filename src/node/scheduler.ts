@@ -3,10 +3,10 @@
 // the core loop (src/core/scheduler.ts) until SIGTERM or SIGINT. A job that runs at the signal
 // finishes first, then the service closes the database and exits 0. With FLAREALOY_WEB_PIN set, the
 // service also starts the web monitor (src/node/web.ts) and closes it at the stop signal, before the
-// database closes.
+// database closes. The web monitor's Run now button reaches the loop through one JobTrigger.
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { JOB_RUNS_SQL } from '../core/job-runs-sql.js';
-import { runScheduler, SchedulerError, type Job, type JobRun, type JobRunStore, type SchedulerClock, type SchedulerLog } from '../core/scheduler.js';
+import { JobTrigger, runScheduler, SchedulerError, type Job, type JobRun, type JobRunStore, type SchedulerClock, type SchedulerLog } from '../core/scheduler.js';
 import { StoreError } from '../core/store.js';
 import { registeredJobs, type JobContext } from './jobs.js';
 import { overviewProvider } from './overview.js';
@@ -103,10 +103,10 @@ function stopOnSignals(log: SchedulerLog): { signal: AbortSignal; release: () =>
  * The page and the asset folders of the web server, with the template read once. A missing
  * template is logged and the server shows its placeholder page, because the jobs matter more.
  */
-function webPage(db: DatabaseSync, log: SchedulerLog, clock: SchedulerClock): { page?: PageRenderer; assetsDir?: string[] } {
+function webPage(db: DatabaseSync, log: SchedulerLog, clock: SchedulerClock, trigger: JobTrigger): { page?: PageRenderer; assetsDir?: string[] } {
   try {
     const assetsDir = webAssetDirs();
-    return { page: pageRenderer(db, loadPageTemplate(assetsDir)), assetsDir };
+    return { page: pageRenderer(db, loadPageTemplate(assetsDir), () => trigger.jobs()), assetsDir };
   } catch (error) {
     log.err(`${clock.now().toISOString()} flarealoy web: cannot read the page files (${(error as Error).message}); the page shows a placeholder`);
     return {};
@@ -132,18 +132,20 @@ export async function runService(env: Record<string, string | undefined>, log: S
   const stop = options.signal === undefined ? stopOnSignals(log) : { signal: options.signal, release: () => {} };
   let server: WebServer | undefined;
   try {
+    const trigger = new JobTrigger();
     const jobs = [...registeredJobs({ env, db, ...(options.jobDeps === undefined ? {} : { deps: options.jobDeps }) }), ...(options.extraJobs?.(db) ?? [])];
     if (web.kind === 'off') {
       log.out(`${clock.now().toISOString()} flarealoy run: web page off; set FLAREALOY_WEB_PIN to turn it on`);
     } else {
-      const page = webPage(db, log, clock);
+      const page = webPage(db, log, clock, trigger);
       server = await startWebServer({
         pin: web.pin,
         port: options.web?.port ?? web.port,
         log,
         now: options.web?.now ?? (() => clock.now()),
         ...(options.web?.host === undefined ? {} : { host: options.web.host }),
-        overview: options.web?.overview ?? overviewProvider(db),
+        overview: options.web?.overview ?? overviewProvider(db, () => trigger.jobs()),
+        jobs: trigger,
         ...page,
       });
       if (server !== undefined) {
@@ -153,7 +155,7 @@ export async function runService(env: Record<string, string | undefined>, log: S
         stop.signal.addEventListener('abort', () => void running.close(), { once: true });
       }
     }
-    await runScheduler(jobs, { clock, store: sqliteJobRuns(db), log, signal: stop.signal });
+    await runScheduler(jobs, { clock, store: sqliteJobRuns(db), log, signal: stop.signal, trigger });
     return 0;
   } catch (error) {
     log.err(error instanceof SchedulerError || error instanceof StoreError ? error.message : `error: ${(error as Error).message}`);

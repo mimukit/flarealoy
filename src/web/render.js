@@ -150,17 +150,24 @@ ${body}
 </section>`;
 }
 
-function jobRow(job, now) {
+/** The Run now button of a job the service runs; app.js sends POST /api/run on a click. */
+function runButton(name) {
+  return `<button class="button button-small" type="button" data-run-job="${escapeHtml(name)}" aria-label="Run ${escapeHtml(name)} now">Run now</button>`;
+}
+
+function jobRow(job, now, runnable) {
   const ok = job.status === 'ok';
   const error = job.error === null ? '' : `\n<p class="row-error">${escapeHtml(job.error)}</p>`;
+  const button = runnable.includes(job.job) ? runButton(job.job) : '';
   return `<li class="row">
-<div class="row-main"><span class="job-name">${escapeHtml(job.job)}</span></div>${badge(ok ? 'ok' : 'over', ok ? 'ok' : 'failed')}<span class="row-time muted">${formatTime(job.finishedAt, now)}</span>${error}
+<div class="row-main"><span class="job-name">${escapeHtml(job.job)}</span></div>${badge(ok ? 'ok' : 'over', ok ? 'ok' : 'failed')}<span class="row-time muted">${formatTime(job.finishedAt, now)}</span>${button}${error}
 </li>`;
 }
 
 function serviceSection(overview) {
   const jobs = overview.service.jobs;
-  const body = jobs.length === 0 ? empty('No job has run yet.') : `<ul class="rows">\n${jobs.map((job) => jobRow(job, overview.generatedAt)).join('\n')}\n</ul>`;
+  const runnable = overview.service.runnable ?? [];
+  const body = jobs.length === 0 ? empty('No job has run yet.') : `<ul class="rows">\n${jobs.map((job) => jobRow(job, overview.generatedAt, runnable)).join('\n')}\n</ul>`;
   return `<section class="panel" aria-labelledby="service-title">
 <h2 id="service-title">Service</h2>
 ${body}

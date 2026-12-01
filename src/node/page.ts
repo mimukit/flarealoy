@@ -54,6 +54,6 @@ export function renderPage(template: string, overview: Overview): string {
 }
 
 /** The page of GET / on an open database, with the template read once. */
-export function pageRenderer(db: DatabaseSync, template: string): PageRenderer {
-  return (now) => renderPage(template, readOverview(db, now));
+export function pageRenderer(db: DatabaseSync, template: string, runnable: () => readonly string[] = () => []): PageRenderer {
+  return (now) => renderPage(template, readOverview(db, now, runnable()));
 }

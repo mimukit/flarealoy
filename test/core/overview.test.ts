@@ -23,7 +23,7 @@ describe('the overview', () => {
       generatedAt: '2026-12-01T10:00:00.000Z',
       usage: { accounts: [] },
       security: { zones: [] },
-      service: { jobs: [], alerts: [] },
+      service: { jobs: [], alerts: [], runnable: [] },
     });
     expect(overviewSchema.parse(overview)).toEqual(overview);
   });
@@ -36,7 +36,7 @@ describe('the overview', () => {
 
   it('refuses a document with an unknown state', () => {
     const overview = readOverview(db, NOW);
-    expect(() => overviewSchema.parse({ ...overview, service: { jobs: [{ job: 'x', startedAt: 'a', finishedAt: 'b', status: 'maybe', error: null }], alerts: [] } })).toThrow();
+    expect(() => overviewSchema.parse({ ...overview, service: { jobs: [{ job: 'x', startedAt: 'a', finishedAt: 'b', status: 'maybe', error: null }], alerts: [], runnable: [] } })).toThrow();
   });
 });
 

@@ -1,6 +1,7 @@
 // The platform scheduler: the job model, the interval text, and the loop that runs each job on its
 // interval. The clock, the sleep, the run store and the log are ports, so a test drives the real
-// loop with a fake clock. The Node loop (src/node/scheduler.ts) gives the real clock, the timers
+// loop with a fake clock. A JobTrigger lets a caller in the same process (the web monitor) ask the
+// loop to run one job now, and runJobOnce runs one job outside the loop (`flarealoy job run`). The Node loop (src/node/scheduler.ts) gives the real clock, the timers
 // and the stop signal; `flarealoy run` starts it.
 // Core module: no Node-only API here, so a Worker can run it.
 
@@ -66,6 +67,8 @@ export interface SchedulerOptions {
    * is due when the service starts again.
    */
   signal: AbortSignal;
+  /** Run requests from outside the loop, such as the web monitor's Run now button. */
+  trigger?: JobTrigger;
 }
 
 export class SchedulerError extends Error {
@@ -185,7 +188,7 @@ function lastRun(job: Job, options: SchedulerOptions, memory: Memory): JobRun | 
   return dueAt(job, kept) >= dueAt(job, stored) ? kept : stored;
 }
 
-async function runOne(job: Job, options: SchedulerOptions, memory: Memory): Promise<void> {
+async function runOne(job: Job, options: SchedulerOptions, memory: Memory): Promise<JobRun | undefined> {
   const { clock, store, log } = options;
   const started = clock.now();
   const outcome = await runWithLimits(job, options);
@@ -193,7 +196,7 @@ async function runOne(job: Job, options: SchedulerOptions, memory: Memory): Prom
   const ms = finished.getTime() - started.getTime();
   if (outcome.kind === 'stopped') {
     log.err(`${finished.toISOString()} job ${job.name} stopped ${ms}ms: the service stops; the run is not recorded`);
-    return;
+    return undefined;
   }
   const error = outcome.kind === 'timeout' ? `timed out after ${formatInterval(jobTimeout(job))}` : outcome.error;
   const run: JobRun = {
@@ -211,29 +214,158 @@ async function runOne(job: Job, options: SchedulerOptions, memory: Memory): Prom
   }
   if (error === null) log.out(`${finished.toISOString()} job ${job.name} ok ${ms}ms`);
   else log.err(`${finished.toISOString()} job ${job.name} error ${ms}ms: ${error}`);
+  return run;
+}
+
+/**
+ * Runs one job once, now, outside the loop, and records the run like the loop does. Returns the
+ * run, or undefined when the signal stopped it (then nothing is recorded). `flarealoy job run`
+ * uses it. A service that runs the same job at the same time is not told: the two runs overlap.
+ */
+export async function runJobOnce(job: Job, options: Omit<SchedulerOptions, 'trigger'>): Promise<JobRun | undefined> {
+  checkJobs([job]);
+  return runOne(job, options, new Map());
+}
+
+interface Waiter {
+  promise: Promise<JobRun | undefined>;
+  resolve: (run: JobRun | undefined) => void;
+}
+
+function waiter(): Waiter {
+  let resolve: (run: JobRun | undefined) => void = () => {};
+  const promise = new Promise<JobRun | undefined>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+/**
+ * The run requests of one scheduler loop. A caller asks for a job by name and gets a promise of
+ * the run: the recorded run, or undefined when the service stopped first. A request for a job
+ * that waits or runs already joins that run, so a job never runs twice at the same time. The loop
+ * attaches itself when it starts and runs the requested jobs before it sleeps again.
+ */
+export class JobTrigger {
+  #names: string[] = [];
+  #pending = new Map<string, Waiter>();
+  #running: { name: string; waiter: Waiter } | undefined;
+  #wake: (() => void) | undefined;
+  #stopped = false;
+
+  /** The names of the jobs the attached loop runs, in registration order. Empty before the loop starts. */
+  jobs(): string[] {
+    return [...this.#names];
+  }
+
+  /**
+   * Asks the loop to run `name` now. Throws SchedulerError for a name the loop does not run, or
+   * when no loop is attached.
+   */
+  request(name: string): Promise<JobRun | undefined> {
+    if (this.#stopped) throw new SchedulerError('the service stops');
+    if (!this.#names.includes(name)) throw new SchedulerError(this.#names.length === 0 ? 'no job runs yet' : `no job ${name}; the jobs are ${this.#names.join(', ')}`);
+    if (this.#running?.name === name) return this.#running.waiter.promise;
+    let wait = this.#pending.get(name);
+    if (wait === undefined) {
+      wait = waiter();
+      this.#pending.set(name, wait);
+      this.#wake?.();
+    }
+    return wait.promise;
+  }
+
+  /** @internal The loop starts: it runs these jobs and `wake` ends its sleep. */
+  attach(names: readonly string[], wake: () => void): void {
+    this.#names = [...names];
+    this.#wake = wake;
+    this.#stopped = false;
+  }
+
+  /** @internal Sets the wake function of the next sleep. */
+  setWake(wake: (() => void) | undefined): void {
+    this.#wake = wake;
+  }
+
+  /** @internal True when a job waits for a run. */
+  hasPending(): boolean {
+    return this.#pending.size > 0;
+  }
+
+  /** @internal True when `name` waits for a run. */
+  isRequested(name: string): boolean {
+    return this.#pending.has(name);
+  }
+
+  /** @internal A run of `name` starts; a request now joins it. */
+  started(name: string): void {
+    const wait = this.#pending.get(name) ?? waiter();
+    this.#pending.delete(name);
+    this.#running = { name, waiter: wait };
+  }
+
+  /** @internal The run of `name` ended; every request for it gets `run`. */
+  finished(name: string, run: JobRun | undefined): void {
+    if (this.#running?.name !== name) return;
+    this.#running.waiter.resolve(run);
+    this.#running = undefined;
+  }
+
+  /** @internal The loop stops: every waiting request gets undefined, and new requests throw. */
+  detach(): void {
+    this.#stopped = true;
+    this.#wake = undefined;
+    for (const wait of this.#pending.values()) wait.resolve(undefined);
+    this.#pending.clear();
+    this.#running?.waiter.resolve(undefined);
+    this.#running = undefined;
+  }
 }
 
 /**
  * Runs every job on its interval until the signal aborts. A job that never ran, or whose last
  * start is one interval old, runs now; due jobs run one at a time in registration order. A failed
  * or timed-out job logs an error line, records the run, and waits one interval like a job that
- * passed. A store that cannot record a run logs an error line, and the loop goes on.
+ * passed. A store that cannot record a run logs an error line, and the loop goes on. A job that
+ * `options.trigger` asks for runs at once, in registration order, and its interval starts again.
  */
 export async function runScheduler(jobs: readonly Job[], options: SchedulerOptions): Promise<void> {
   checkJobs(jobs);
-  const { clock, log, signal } = options;
+  const { clock, log, signal, trigger } = options;
   const list = jobs.map((job) => `${job.name} every ${formatInterval(job.intervalMs)}`).join(', ');
   log.out(`${clock.now().toISOString()} flarealoy run: ${jobs.length === 0 ? 'no jobs' : list}`);
   const memory: Memory = new Map();
-  while (!signal.aborted) {
-    const now = clock.now().getTime();
-    for (const job of jobs) {
+  trigger?.attach(
+    jobs.map((job) => job.name),
+    () => {},
+  );
+  try {
+    while (!signal.aborted) {
+      const now = clock.now().getTime();
+      for (const job of jobs) {
+        if (signal.aborted) break;
+        if (trigger?.isRequested(job.name) === true || dueAt(job, lastRun(job, options, memory)) <= now) {
+          trigger?.started(job.name);
+          const run = await runOne(job, options, memory);
+          trigger?.finished(job.name, run);
+        }
+      }
       if (signal.aborted) break;
-      if (dueAt(job, lastRun(job, options, memory)) <= now) await runOne(job, options, memory);
+      // A request that came while a job ran: serve it before the loop sleeps.
+      if (trigger?.hasPending() === true) continue;
+      const next = Math.min(...jobs.map((job) => dueAt(job, lastRun(job, options, memory))));
+      const sleep = clock.sleep(Math.max(0, next - clock.now().getTime()), signal);
+      if (trigger === undefined) {
+        await sleep;
+      } else {
+        // A request ends the wait at once. The sleep keeps its timer until it elapses or the
+        // service stops; that is at most one interval, and the next pass starts a new sleep.
+        await Promise.race([sleep, new Promise<void>((resolve) => trigger.setWake(resolve))]);
+        trigger.setWake(undefined);
+      }
     }
-    if (signal.aborted) break;
-    const next = Math.min(...jobs.map((job) => dueAt(job, lastRun(job, options, memory))));
-    await clock.sleep(Math.max(0, next - clock.now().getTime()), signal);
+  } finally {
+    trigger?.detach();
   }
   log.out(`${clock.now().toISOString()} flarealoy run: stopped`);
 }

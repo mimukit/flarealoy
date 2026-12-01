@@ -56,7 +56,9 @@ Two more variables change `usage.check`. Set them in Dokploy too.
 
 ## The web monitor
 
-`flarealoy run` also serves a read-only web page with the usage of each account, the security state of each zone, the last run of each job and the last sent alerts. The page asks the server for new data every 60 seconds. It has no write action. Open it only from your tailnet, the same way you open the Dokploy panel.
+`flarealoy run` also serves a web page with the usage of each account, the security state of each zone, the last run of each job and the last sent alerts. The page asks the server for new data every 60 seconds. Open it only from your tailnet, the same way you open the Dokploy panel.
+
+Each job row in the Service panel has a Run now button. It runs that job at once in the service, as `flarealoy job run <name>` does, and the page shows the new data when the run ends. The button never writes to Cloudflare: `usage.check` and `security.diff` only read, store their results in the database and send their alerts. A click while the job already runs waits for that run, so a job never runs twice at the same time. `security apply --write` and `security restore --write` stay CLI only.
 
 | Variable | What it does | Default |
 |----------|--------------|---------|
@@ -134,6 +136,8 @@ Top-level commands:
 | `flarealoy import <file\|->` | Loads an export file, or stdin for `-`, into an empty database. It also loads a flarewall export. It never merges. |
 | `flarealoy test-alert` | Sends one test alert through the configured alert channel. |
 | `flarealoy run` | Runs every registered job on its interval until SIGTERM or SIGINT. With `FLAREALOY_WEB_PIN` set, it also serves [the web monitor](#the-web-monitor). The Docker image runs this command. |
+| `flarealoy job list` | Prints each job that `flarealoy run` runs, with its interval and its last run. A job with its interval set to `off` is not listed. |
+| `flarealoy job run <name>` | Runs one job once now, such as `usage.check` or `security.diff`, and records the run as the service does. The service then waits one full interval from this run. Exit code 0 when the run passed and 1 when it failed. The command runs in its own process, so it does not wait for a run of the same job in the service; the Run now button on [the web monitor](#the-web-monitor) does. |
 
 Usage commands:
 

@@ -4,9 +4,10 @@
 import { exportText, parseExport, StoreError } from '../core/store.js';
 import { run as runSecurity, type Io, type RunDeps } from '../modules/security/cli/run.js';
 import type { UsageDeps } from '../modules/usage/cli/run.js';
+import type { JobDeps } from './job.js';
 import { runTestAlert, type TestAlertDeps } from './test-alert.js';
 
-export type { Io, RunDeps, TestAlertDeps, UsageDeps };
+export type { Io, JobDeps, RunDeps, TestAlertDeps, UsageDeps };
 
 const USAGE = `Usage: flarealoy <module> <command> [options]
        flarealoy <command> [options]
@@ -19,6 +20,7 @@ Commands:
                       a flarewall export loads too
   test-alert          Send one test alert through the configured alert channel
   run                 Run every registered job on its interval until SIGTERM
+  job <command>       List the jobs, or run one job once now (job run usage.check)
 
 Modules:
   security <command>  Keep the Cloudflare zones on one security baseline
@@ -65,7 +67,7 @@ export async function run(
   argv: string[],
   env: Record<string, string | undefined>,
   io: Io,
-  deps: RunDeps & TestAlertDeps & UsageDeps = {},
+  deps: RunDeps & TestAlertDeps & UsageDeps & JobDeps = {},
 ): Promise<number> {
   const [name, ...rest] = argv;
   if (name === '--help' || name === '-h') {
@@ -94,6 +96,10 @@ export async function run(
     }
     case 'run':
       return runRun(rest, env, io);
+    case 'job': {
+      const { runJobCommand } = await import('./job.js');
+      return runJobCommand(rest, env, io, deps);
+    }
     case 'init':
     case 'export':
     case 'import':
