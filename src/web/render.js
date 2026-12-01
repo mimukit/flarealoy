@@ -51,8 +51,6 @@ function badge(tone, text) {
 
 const DASHBOARD = 'https://dash.cloudflare.com/';
 
-const OLD_DATA = '<span class="badge tone-old">old data</span>';
-
 const EXTERNAL_ICON =
   '<svg class="icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -60,144 +58,173 @@ function empty(text) {
   return `<p class="empty">${escapeHtml(text)}</p>`;
 }
 
-function metricBlock(metric, a, m, now, cardStale) {
-  // A metric usage.check has never read gets one short line, so it does not crowd the card.
-  if (metric.sampledAt === null) {
-    const limit = metric.limit === null ? 'no limit' : `limit ${formatNumber(metric.limit)}`;
-    return `<p class="metric metric-nodata is-stale"><span class="metric-name">${escapeHtml(metric.label)}</span> <span class="muted">${limit}, no data yet</span></p>`;
-  }
-  const tone = metric.stale ? 'old' : metric.state;
-  const counts =
-    metric.limit === null
-      ? `${formatNumber(metric.used)} <span class="muted">(no limit)</span>`
-      : `${formatNumber(metric.used)} / ${formatNumber(metric.limit)} <span class="muted">(${metric.percent}%)</span>`;
-  const hasSeries = metric.today.points.length > 0 || metric.lastDays.length > 0;
-  const chart = hasSeries
-    ? `<div class="chart chart-today" data-chart="today" data-account="${a}" data-metric="${m}" role="img" aria-label="${escapeHtml(metric.label)}: today, the last 7 days and the limit, by hour UTC"></div>`
-    : `<p class="chart-empty">No samples today or in the last 7 days.</p>`;
-  const bar =
-    metric.limit === null
-      ? ''
-      : `<div class="bar-row"><progress class="bar tone-${tone}" max="100" value="${Math.min(metric.percent, 100)}" aria-label="${escapeHtml(metric.label)}: ${metric.percent}% of the limit">${metric.percent}%</progress><span class="bar-value">${metric.percent}%</span></div>`;
-  const until = metric.dataUntil === null ? 'no data yet' : `data until ${formatTime(metric.dataUntil, now)}`;
-  return `<div class="metric tone-${tone}${metric.stale ? ' is-stale' : ''}">
-<div class="metric-head"><h4 class="metric-name">${escapeHtml(metric.label)}</h4>${badge(tone, USAGE_LABELS[metric.state])}${metric.stale && !cardStale ? OLD_DATA : ''}</div>
-<p class="metric-count">${counts}</p>
-${chart}
-${bar}<p class="data-until muted">${until}</p>
-</div>`;
-}
-
-function accountCard(account, a, now) {
-  const metrics = account.metrics;
-  const stale = metrics.length > 0 && metrics.every((metric) => metric.stale);
-  const resets = metrics.length > 0 ? `<p class="resets muted">resets in <strong>${formatDuration(metrics[0].resetsInSeconds)}</strong></p>` : '';
-  const body =
-    metrics.length === 0
-      ? empty(`No limits to watch: the ${account.plan} plan has no limit and no override.`)
-      : metrics.map((metric, m) => metricBlock(metric, a, m, now, stale)).join('\n');
-  return `<article class="card tone-${stale ? 'old' : account.state}${stale ? ' is-stale' : ''}">
-<header class="card-head"><h3 class="card-title">${escapeHtml(account.label)}</h3>${badge(stale ? 'old' : account.state, USAGE_LABELS[account.state])}${stale ? OLD_DATA : ''}${resets}</header>
-${body}
-</article>`;
-}
-
-function usageSection(overview) {
-  const accounts = overview.usage.accounts;
-  const body =
-    accounts.length === 0
-      ? empty('No usage data yet: no account is set up, so usage.check has nothing to read.')
-      : `<div class="cards">\n${accounts.map((account, a) => accountCard(account, a, overview.generatedAt)).join('\n')}\n</div>`;
-  return `<section class="section" aria-labelledby="usage-title">
-<h2 id="usage-title">Usage</h2>
-${body}
-</section>`;
-}
-
-function historySection(overview) {
-  const figures = [];
-  overview.usage.accounts.forEach((account, a) => {
-    account.metrics.forEach((metric, m) => {
-      if (metric.daily.length === 0) return;
-      figures.push(`<figure class="history">
-<figcaption>${escapeHtml(account.label)}: ${escapeHtml(metric.label)}</figcaption>
-<div class="chart chart-daily" data-chart="daily" data-account="${a}" data-metric="${m}" role="img" aria-label="${escapeHtml(account.label)}, ${escapeHtml(metric.label)}: the highest total of each of the last 90 days"></div>
-</figure>`);
-    });
-  });
-  const body = figures.length === 0 ? empty('No history yet: usage.check has not stored a day.') : `<div class="history-grid">\n${figures.join('\n')}\n</div>`;
-  return `<section class="panel" aria-labelledby="history-title">
-<h2 id="history-title">Daily highest total (90 days)</h2>
-${body}
-</section>`;
-}
-
-function zoneRow(zone, now) {
-  const tone = ZONE_TONES[zone.state] ?? 'none';
-  // Only a dashboard URL becomes a link, so no other scheme can reach an href.
-  const name = zone.url === null || !zone.url.startsWith(DASHBOARD) ? `<span class="zone-name">${escapeHtml(zone.name)}</span>` : `<a href="${escapeHtml(zone.url)}" target="_blank" rel="noopener noreferrer"><span class="zone-name">${escapeHtml(zone.name)}</span>${EXTERNAL_ICON}<span class="visually-hidden"> (opens the Cloudflare dashboard in a new tab)</span></a>`;
-  const checked = zone.checkedAt === null ? 'not checked yet' : `checked ${formatTime(zone.checkedAt, now)}`;
-  const changes = zone.changes !== null && zone.changes > 0 ? ` <span class="muted">${zone.changes} ${zone.changes === 1 ? 'change' : 'changes'}</span>` : '';
-  const error = zone.error === null ? '' : `\n<p class="row-error">${escapeHtml(zone.error)}</p>`;
-  const account = zone.account === null ? '' : `<span class="muted row-sub">${escapeHtml(zone.account)}</span>`;
-  return `<li class="row">
-<div class="row-main">${name}${account}</div>${badge(tone, ZONE_LABELS[zone.state] ?? zone.state)}${changes}<span class="row-time muted">${checked}</span>${error}
-</li>`;
-}
-
-function zonesSection(overview) {
-  const zones = overview.security.zones;
-  const body = zones.length === 0 ? empty('No zones yet: no zone is managed.') : `<ul class="rows">\n${zones.map((zone) => zoneRow(zone, overview.generatedAt)).join('\n')}\n</ul>`;
-  return `<section class="panel" aria-labelledby="zones-title">
-<h2 id="zones-title">Zones (Security)</h2>
-${body}
-</section>`;
-}
+// USAGE_LABELS, ZONE_LABELS, SEVERITY_TONES, DASHBOARD, EXTERNAL_ICON and runButton have no user on
+// the overview: the zones, jobs and alerts tables of the account and service pages use them.
 
 /** The Run now button of a job the service runs; app.js sends POST /api/run on a click. */
 function runButton(name) {
   return `<button class="button button-small" type="button" data-run-job="${escapeHtml(name)}" aria-label="Run ${escapeHtml(name)} now">Run now</button>`;
 }
 
-function jobRow(job, now, runnable) {
-  const ok = job.status === 'ok';
-  const error = job.error === null ? '' : `\n<p class="row-error">${escapeHtml(job.error)}</p>`;
-  const button = runnable.includes(job.job) ? runButton(job.job) : '';
-  return `<li class="row">
-<div class="row-main"><span class="job-name">${escapeHtml(job.job)}</span></div>${badge(ok ? 'ok' : 'over', ok ? 'ok' : 'failed')}<span class="row-time muted">${formatTime(job.finishedAt, now)}</span>${button}${error}
-</li>`;
+// The overview page
+
+/** A 16px inline icon for a table header or an input, drawn with the text color. */
+function icon(paths) {
+  return `<svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`;
 }
 
-function serviceSection(overview) {
-  const jobs = overview.service.jobs;
-  const runnable = overview.service.runnable ?? [];
-  const body = jobs.length === 0 ? empty('No job has run yet.') : `<ul class="rows">\n${jobs.map((job) => jobRow(job, overview.generatedAt, runnable)).join('\n')}\n</ul>`;
-  return `<section class="panel" aria-labelledby="service-title">
-<h2 id="service-title">Service</h2>
-${body}
-</section>`;
+const ICONS = {
+  account: icon('<path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/>'),
+  plan: icon('<path d="M1.5 2.5v5l7 7 6-6-7-7h-5Z"/><circle cx="5" cy="5" r="1"/>'),
+  bolt: icon('<path d="M9 1.5 3 9h5l-1 5.5L13 7H8Z"/>'),
+  workers: icon('<circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5M10.5 2.6a2.5 2.5 0 0 1 0 4.8M12 9.8c1.5.6 2.5 2.1 2.5 4.2"/>'),
+  store: icon('<ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/>'),
+  security: icon('<path d="M8 1.5 2.5 3.5v4c0 3.3 2.3 6 5.5 7 3.2-1 5.5-3.7 5.5-7v-4Z"/><path d="m5.5 8 1.8 1.8L10.5 6.5"/>'),
+  resets: icon('<path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 1.5V4.5H10.5"/>'),
+  until: icon('<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/>'),
+  sort: icon('<path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/>'),
+  search: icon('<circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/>'),
+};
+
+/**
+ * The metric columns of the Accounts table: the metric IDs of METRICS
+ * (src/modules/usage/core/limits.ts) in table order, with a short name and an icon. render.js has
+ * no import, so the list is a copy; test/core/page.test.ts checks it against METRICS.
+ */
+export const OVERVIEW_METRICS = [
+  { metric: 'hyperdrive.queries', name: 'Hyperdrive', icon: 'bolt' },
+  { metric: 'workers.requests', name: 'Workers', icon: 'workers' },
+  { metric: 'kv.reads', name: 'KV reads', icon: 'store' },
+  { metric: 'kv.writes', name: 'KV writes', icon: 'store' },
+  { metric: 'kv.deletes', name: 'KV deletes', icon: 'store' },
+  { metric: 'kv.lists', name: 'KV lists', icon: 'store' },
+];
+
+/** The rank of each tone for the row state dot: the highest rank of an account wins. */
+const TONE_RANK = { none: 0, ok: 1, warn: 2, over: 3 };
+/** The text next to the row state dot, for a screen reader. */
+const ROW_STATE_TEXT = { none: 'no data', ok: 'all ok', warn: 'needs attention', over: 'error or over a limit' };
+
+/**
+ * The state of an account row: the worst of its usage metrics and its zones. A metric with old
+ * data counts as no data, because old data turns grey whatever its percent.
+ */
+export function accountRowState(account, zones) {
+  const tones = [...account.metrics.map((metric) => (metric.stale ? 'none' : metric.state)), ...zones.map((zone) => ZONE_TONES[zone.state] ?? 'none')];
+  return tones.reduce((worst, tone) => (TONE_RANK[tone] > TONE_RANK[worst] ? tone : worst), 'none');
 }
 
-function alertsSection(overview) {
-  const alerts = overview.service.alerts;
-  const rows = alerts.map(
-    (alert) => `<li class="row alert-row"><span class="row-time muted">${formatTime(alert.sentAt, overview.generatedAt)}</span>${badge(SEVERITY_TONES[alert.severity] ?? 'none', alert.severity)}<span class="alert-title">${escapeHtml(alert.title)}</span></li>`,
-  );
-  const body = alerts.length === 0 ? empty('No alerts sent yet.') : `<ul class="rows">\n${rows.join('\n')}\n</ul>`;
-  return `<section class="panel" aria-labelledby="alerts-title">
-<h2 id="alerts-title">Recent alerts</h2>
-${body}
-</section>`;
+/** The zones of an account, by the account ID of each zone. */
+function zonesOf(overview, account) {
+  return overview.security.zones.filter((zone) => zone.accountId === account.accountId);
 }
 
-/** The overview page (`/`): the usage cards, the history grid, the zones, the service and the alerts. */
+/** A table header cell: an icon and a name, and with a sort type a button that sorts by it. */
+function headerCell(name, iconName, sortType) {
+  const label = `${ICONS[iconName]}<span>${escapeHtml(name)}</span>`;
+  if (sortType === undefined) return `<th scope="col">${label}</th>`;
+  return `<th scope="col" data-sort-type="${sortType}"><button class="sort-button" type="button">${label}${ICONS.sort}<span class="visually-hidden">, sort</span></button></th>`;
+}
+
+function metricCell(account, column) {
+  const metric = account.metrics.find((item) => item.metric === column.metric);
+  if (metric === undefined || metric.limit === null || metric.percent === null) return '<td data-sort="-1"><span class="muted">no limit</span></td>';
+  if (metric.sampledAt === null) return '<td data-sort="-1"><span class="muted">no data</span></td>';
+  const tone = metric.stale ? 'old' : metric.state;
+  const old = metric.stale ? '<span class="visually-hidden"> (old data)</span>' : '';
+  const label = `${metric.label}: ${metric.percent}% of the limit${metric.stale ? ', old data' : ''}`;
+  return `<td class="meter-cell" data-sort="${metric.percent}"><span class="meter-value${metric.stale ? ' muted' : ''}">${metric.percent}%${old}</span><progress class="meter tone-${tone}" max="100" value="${Math.min(metric.percent, 100)}" aria-label="${escapeHtml(label)}">${metric.percent}%</progress></td>`;
+}
+
+/** The zone states that need action, with the color of their badge, in badge order. */
+const ACTION_STATES = [
+  ['drift', 'warn'],
+  ['legacy', 'warn'],
+  ['error', 'over'],
+];
+
+function securityCell(zones) {
+  if (zones.length === 0) return '<td data-sort="-1"><span class="muted">no zones</span></td>';
+  const count = (state) => zones.filter((zone) => zone.state === state).length;
+  const badges = ACTION_STATES.filter(([state]) => count(state) > 0).map(([state, tone]) => badge(tone, `${count(state)} ${state}`));
+  let rest = '';
+  if (badges.length === 0) {
+    // No zone needs action: "all in sync", or the count of zones with no verdict yet.
+    const unknown = ['never checked', 'not managed'].filter((state) => count(state) > 0).map((state) => `${count(state)} ${state}`);
+    rest = `<span class="muted">${unknown.length === 0 ? 'all in sync' : escapeHtml(unknown.join(' · '))}</span>`;
+  }
+  // Sort key: errors first, then drift and legacy zones.
+  const key = count('error') * 1000 + count('drift') + count('legacy');
+  return `<td data-sort="${key}"><span class="security">${escapeHtml(plural(zones.length, 'zone', 'zones'))}${badges.join('')}${rest}</span></td>`;
+}
+
+/** Whole seconds from the overview time to the next 00:00 UTC, when the daily limits reset. */
+function resetsInSeconds(overview) {
+  const now = Date.parse(overview.generatedAt);
+  const midnight = Date.parse(`${overview.generatedAt.slice(0, 10)}T00:00:00Z`);
+  return Math.ceil((midnight + 86_400_000 - now) / 1000);
+}
+
+/** The newest data time of the metrics of an account, or null with no sample. */
+function dataUntil(account) {
+  return account.metrics.reduce((newest, metric) => (metric.dataUntil !== null && (newest === null || metric.dataUntil > newest) ? metric.dataUntil : newest), null);
+}
+
+function accountRow(overview, account, index) {
+  const zones = zonesOf(overview, account);
+  const state = accountRowState(account, zones);
+  const plan = account.plan === 'paid' ? 'Paid' : 'Free';
+  const until = dataUntil(account);
+  const href = `/account/${encodeURIComponent(account.accountId)}`;
+  const name = `<a class="account-link" href="${escapeHtml(href)}">${dot(state)}<span class="account-name">${escapeHtml(account.label)}</span><span class="visually-hidden"> (${ROW_STATE_TEXT[state]})</span></a>`;
+  return `<tr data-index="${index}" data-filter="${escapeHtml(`${account.label} ${plan}`.toLowerCase())}">
+<td data-sort="${escapeHtml(account.label)}">${name}</td>
+<td>${plan}</td>
+${OVERVIEW_METRICS.map((column) => metricCell(account, column)).join('\n')}
+${securityCell(zones)}
+<td class="nowrap">${formatDuration(resetsInSeconds(overview))}</td>
+<td class="nowrap">${until === null ? '<span class="muted">—</span>' : escapeHtml(formatTime(until, overview.generatedAt))}</td>
+</tr>`;
+}
+
+function accountsTable(overview) {
+  const accounts = overview.usage.accounts;
+  const head = [
+    headerCell('Account', 'account', 'text'),
+    headerCell('Plan', 'plan'),
+    ...OVERVIEW_METRICS.map((column) => headerCell(column.name, column.icon, 'number')),
+    headerCell('Security', 'security', 'number'),
+    headerCell('Resets in', 'resets'),
+    headerCell('Data until', 'until'),
+  ];
+  return `<div class="table-wrap">
+<table class="table accounts-table" id="accounts-table" aria-labelledby="accounts-title">
+<thead><tr>
+${head.join('\n')}
+</tr></thead>
+<tbody>
+${accounts.map((account, index) => accountRow(overview, account, index)).join('\n')}
+</tbody>
+<tfoot id="accounts-no-match" hidden><tr><td class="empty" colspan="${head.length}">No account matches the filter.</td></tr></tfoot>
+</table>
+</div>`;
+}
+
+/** The overview page (`/`): one Accounts panel with a filter box and the Accounts table. */
 export function renderOverviewPage(overview) {
-  return `${usageSection(overview)}
-${overview.usage.accounts.length === 0 ? '' : `${historySection(overview)}\n`}<div class="columns">
-${zonesSection(overview)}
-${serviceSection(overview)}
-</div>
-${alertsSection(overview)}`;
+  const accounts = overview.usage.accounts;
+  const ids = new Set(accounts.map((account) => account.accountId));
+  const loose = overview.security.zones.filter((zone) => zone.accountId === null || !ids.has(zone.accountId)).length;
+  const note = loose === 0 ? '' : `\n<p class="empty table-note">${escapeHtml(`${plural(loose, 'zone is', 'zones are')} not shown: no account in this table has ${loose === 1 ? 'its' : 'their'} account ID.`)}</p>`;
+  const filter =
+    accounts.length === 0
+      ? ''
+      : `\n<label class="filter">${ICONS.search}<span class="visually-hidden">Filter the accounts</span><input id="accounts-filter" type="search" placeholder="Filter…" autocomplete="off" spellcheck="false"></label>`;
+  const body = accounts.length === 0 ? empty('No accounts yet: run flarealoy account add.') : accountsTable(overview);
+  return `<section class="panel" aria-labelledby="accounts-title">
+<div class="panel-head"><h2 id="accounts-title" class="panel-title">Accounts</h2>${filter}</div>
+${body}${note}
+</section>`;
 }
 
 // The shell

@@ -240,7 +240,7 @@ a {
     filter: brightness(1.06);
   }
 
-  .row a:hover .zone-name {
+  .account-link:hover .account-name {
     text-decoration: underline;
   }
 
@@ -451,39 +451,9 @@ a.brand {
   gap: 1rem;
 }
 
-.cards {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.columns {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.history-grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 760px) {
-  .cards,
-  .history-grid {
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  }
-
-  .columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* Panels: surface, a 1px border, 8px corners, 1rem padding, no shadow. */
 
-.panel,
-.card {
+.panel {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -496,6 +466,53 @@ a.brand {
   font-weight: 700;
   line-height: 1.2;
   margin-bottom: 0.75rem;
+}
+
+/* A panel title with a control on its right, such as the filter box. */
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.panel-head .panel-title {
+  margin-bottom: 0;
+}
+
+/* Filter box: one text input with a search icon, above the table it filters. */
+.filter {
+  position: relative;
+  display: block;
+  flex: 0 1 18rem;
+  min-width: 10rem;
+}
+
+.filter .icon {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.filter input {
+  font: inherit;
+  font-size: 16px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem 0.35rem 2.1rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.filter input::placeholder {
+  color: var(--muted);
 }
 
 .panel-subtitle {
@@ -673,79 +690,114 @@ a.brand {
   color: var(--none-text);
 }
 
-/* Usage cards */
+/* The Accounts table of the overview. */
 
-/* minmax(0, 1fr): a drawn chart has a fixed pixel width, so an auto track would keep its old
-   width when the window gets narrower, and the chart would never get a smaller size. */
-.card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  align-content: start;
+.table .nowrap {
+  white-space: nowrap;
 }
 
-.card-head {
-  display: flex;
+.account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 32px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.security {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.5rem;
+  gap: 0.35rem;
+  white-space: nowrap;
 }
 
-.card-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
+/* A line under a table that sits flush with the bottom of its panel: 0.75rem past the panel padding. */
+.table-wrap + .table-note {
+  margin-top: 1.75rem;
 }
 
-.resets {
-  margin-left: auto;
-  font-size: 0.85rem;
+.empty + .table-note {
+  margin-top: 0.35rem;
 }
 
-.resets strong {
+/* A sortable column header is a button with the look of the header text. */
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sort-button .icon:last-of-type {
+  margin-left: 0.25rem;
+  margin-right: 0;
+}
+
+.table th[aria-sort] {
   color: var(--text);
 }
 
-.metric {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.35rem;
-  border-top: 1px solid var(--border);
-  padding-top: 0.65rem;
+/* Meters: a native <progress>, 8px high, the track behind and the fill in the state color. */
+
+.meter-cell {
+  min-width: 5.5rem;
 }
 
-.metric-nodata {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-  font-size: 0.85rem;
+.meter-value {
+  display: block;
+  line-height: 1.2;
 }
 
-.metric-nodata + .metric-nodata {
-  border-top: 0;
-  padding-top: 0;
+.meter {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 0.3rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--track);
+  overflow: hidden;
+  color: var(--ok);
 }
 
-.metric-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
+.meter::-webkit-progress-bar {
+  background: var(--track);
+  border-radius: 6px;
 }
 
-.metric-name {
-  font-size: 0.95rem;
-  font-weight: 500;
+.meter::-webkit-progress-value {
+  background: currentColor;
+  border-radius: 6px;
 }
 
-.metric-count {
-  font-size: 1.05rem;
-  font-weight: 600;
+.meter::-moz-progress-bar {
+  background: currentColor;
+  border-radius: 6px;
 }
 
-.data-until {
-  font-size: 0.8rem;
+.meter.tone-warn {
+  color: var(--warn);
 }
+
+.meter.tone-over {
+  color: var(--over);
+}
+
+.meter.tone-none,
+.meter.tone-old {
+  color: var(--old);
+}
+
+/* Charts: app.js draws uPlot into each empty .chart element. */
 
 .chart {
   width: 100%;
@@ -755,150 +807,6 @@ a.brand {
 
 .chart-daily {
   min-height: 120px;
-}
-
-.chart-empty {
-  color: var(--muted);
-  font-size: 0.85rem;
-  padding: 0.5rem 0;
-}
-
-.bar-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.bar-value {
-  font-weight: 600;
-  min-width: 3.2em;
-  text-align: right;
-}
-
-.bar {
-  -webkit-appearance: none;
-  appearance: none;
-  flex: 1;
-  height: 10px;
-  border: 0;
-  border-radius: 5px;
-  background: var(--track);
-  overflow: hidden;
-  color: var(--ok);
-}
-
-.bar::-webkit-progress-bar {
-  background: var(--track);
-  border-radius: 5px;
-}
-
-.bar::-webkit-progress-value {
-  background: currentColor;
-  border-radius: 5px;
-}
-
-.bar::-moz-progress-bar {
-  background: currentColor;
-  border-radius: 5px;
-}
-
-.bar.tone-warn {
-  color: var(--warn);
-}
-
-.bar.tone-over {
-  color: var(--over);
-}
-
-.bar.tone-none,
-.bar.tone-old {
-  color: var(--old);
-}
-
-/* Old data: the whole card or metric turns grey. */
-
-.is-stale .metric-count,
-.is-stale .card-title,
-.is-stale .metric-name {
-  color: var(--muted);
-}
-
-.card.is-stale {
-  background: var(--panel-2);
-}
-
-.history figcaption {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 0.25rem;
-}
-
-.history {
-  margin: 0;
-  min-width: 0;
-}
-
-/* Rows: zones, jobs and alerts */
-
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.6rem;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--border);
-}
-
-.row:first-child {
-  border-top: 0;
-}
-
-.row-main {
-  flex: 1 1 10rem;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.row-main a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 32px;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.row-sub {
-  font-size: 0.8rem;
-}
-
-.row-time {
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.row-error {
-  flex-basis: 100%;
-  color: var(--over-text);
-  font-size: 0.85rem;
-  overflow-wrap: anywhere;
-}
-
-.alert-row .row-time {
-  min-width: 5.5rem;
-}
-
-.alert-title {
-  flex: 1 1 12rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 /* uPlot on the theme */

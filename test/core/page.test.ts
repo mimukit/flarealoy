@@ -5,9 +5,11 @@
 // escaping of every value.
 import { describe, expect, it } from 'vitest';
 import { overviewSchema, type Overview } from '../../src/core/overview.js';
-import type { UsageMetricView } from '../../src/modules/usage/core/overview.js';
+import type { ZoneView } from '../../src/modules/security/core/overview.js';
+import { METRIC_IDS, METRICS } from '../../src/modules/usage/core/limits.js';
+import type { UsageAccountView, UsageMetricView } from '../../src/modules/usage/core/overview.js';
 import { loadPageTemplate, renderPage, renderRoute, webAssetDirs } from '../../src/node/page.js';
-import type { PageView } from '../../src/web/render.js';
+import { accountRowState, OVERVIEW_METRICS, renderOverviewPage, type PageView } from '../../src/web/render.js';
 
 const NOW = '2026-12-01T14:32:00.000Z';
 const TEMPLATE = loadPageTemplate();
@@ -34,8 +36,8 @@ const FULL: Overview = overviewSchema.parse({
   usage: {
     accounts: [
       { accountId: 'acc-0001', label: 'example-shop', plan: 'free', state: 'ok', metrics: [
-          metric({ metric: 'workers_requests', label: 'Workers requests', used: 61200 }),
-          metric({ metric: 'kv_writes', label: 'KV writes', used: 0, limit: 1000, percent: 0, sampledAt: null, dataUntil: null, stale: true, today: { day: '2026-12-01', points: [] }, lastDays: [], daily: [] }),
+          metric({ metric: 'workers.requests', label: 'Workers requests', used: 61200 }),
+          metric({ metric: 'kv.writes', label: 'KV writes', used: 0, limit: 1000, percent: 0, sampledAt: null, dataUntil: null, stale: true, today: { day: '2026-12-01', points: [] }, lastDays: [], daily: [] }),
         ],
       },
       {
@@ -43,7 +45,7 @@ const FULL: Overview = overviewSchema.parse({
         label: 'example-blog',
         plan: 'free',
         state: 'warn',
-        metrics: [metric({ metric: 'kv_reads', label: 'KV reads', used: 480000, limit: 500000, percent: 96, state: 'warn' })],
+        metrics: [metric({ metric: 'kv.reads', label: 'KV reads', used: 480000, limit: 500000, percent: 96, state: 'warn' })],
       },
       {
         accountId: 'acc-0003',
@@ -51,8 +53,8 @@ const FULL: Overview = overviewSchema.parse({
         plan: 'free',
         state: 'over',
         metrics: [
-          metric({ metric: 'workers_requests', label: 'Workers requests', used: 125000, percent: 125, state: 'over' }),
-          metric({ metric: 'kv_reads', label: 'KV reads', used: 28000, sampledAt: '2026-12-01T13:30:05.000Z', dataUntil: '2026-12-01T13:30:00.000Z', stale: true }),
+          metric({ metric: 'workers.requests', label: 'Workers requests', used: 125000, percent: 125, state: 'over' }),
+          metric({ metric: 'kv.reads', label: 'KV reads', used: 28000, sampledAt: '2026-12-01T13:30:05.000Z', dataUntil: '2026-12-01T13:30:00.000Z', stale: true }),
         ],
       },
       {
@@ -60,7 +62,7 @@ const FULL: Overview = overviewSchema.parse({
         label: 'example-old',
         plan: 'free',
         state: 'ok',
-        metrics: [metric({ metric: 'workers_requests', label: 'Workers requests', used: 0, percent: 0, sampledAt: '2026-11-30T09:00:05.000Z', dataUntil: '2026-11-30T09:00:00.000Z', stale: true, today: { day: '2026-12-01', points: [] }, lastDays: [], daily: [{ day: '2026-11-30', used: 9000 }] })],
+        metrics: [metric({ metric: 'workers.requests', label: 'Workers requests', used: 0, percent: 0, sampledAt: '2026-11-30T09:00:05.000Z', dataUntil: '2026-11-30T09:00:00.000Z', stale: true, today: { day: '2026-12-01', points: [] }, lastDays: [], daily: [{ day: '2026-11-30', used: 9000 }] })],
       },
       {
         accountId: 'acc-0005',
@@ -74,7 +76,7 @@ const FULL: Overview = overviewSchema.parse({
         label: 'example-nolimit',
         plan: 'paid',
         state: 'none',
-        metrics: [metric({ metric: 'kv_reads', label: 'KV reads', used: 1200, limit: null, percent: null, state: 'none' })],
+        metrics: [metric({ metric: 'kv.reads', label: 'KV reads', used: 1200, limit: null, percent: null, state: 'none' })],
       },
     ],
   },
@@ -102,6 +104,76 @@ const FULL: Overview = overviewSchema.parse({
   },
 });
 
+/** Every metric of METRICS for one account, with the percents of `percents` in table order. */
+function metricsAt(percents: readonly (number | null)[], over: Partial<UsageMetricView> = {}): UsageMetricView[] {
+  return METRICS.map((row, i) => {
+    const percent = percents[i] ?? null;
+    const limit = percent === null ? null : row.freeLimit;
+    const used = percent === null ? 1200 : Math.floor((row.freeLimit * percent) / 100);
+    const state = percent === null ? 'none' : percent >= 100 ? 'over' : percent >= 70 ? 'warn' : 'ok';
+    return metric({ metric: row.id, label: row.label, used, limit, percent, state, ...over });
+  });
+}
+
+function zone(name: string, accountId: string | null, state: ZoneView['state']): ZoneView {
+  const checked = state !== 'never checked';
+  return {
+    name,
+    zoneId: `zone-${name}`,
+    accountId,
+    account: null,
+    state,
+    changes: checked ? (state === 'drift' ? 2 : 0) : null,
+    error: state === 'error' ? 'zone not found' : null,
+    checkedAt: checked ? '2026-12-01T03:00:00.000Z' : null,
+    url: accountId === null ? null : `https://dash.cloudflare.com/${accountId}/${name}`,
+  };
+}
+
+/** The overview of the redesign mockups: 3 accounts, their zones and one zone with no account. */
+const THREE: Overview = overviewSchema.parse({
+  generatedAt: '2026-12-01T17:55:00.000Z',
+  usage: {
+    accounts: [
+      { accountId: 'acc-0001', label: 'example-shop', plan: 'free', state: 'ok', metrics: metricsAt([20, 5, 0, 7, 0, 0]).map((m) => ({ ...m, resetsInSeconds: 21900, dataUntil: '2026-12-01T17:38:00.000Z', sampledAt: '2026-12-01T17:45:05.000Z' })) },
+      {
+        accountId: 'acc-0002',
+        label: 'example-labs',
+        plan: 'free',
+        state: 'warn',
+        metrics: metricsAt([1, 2, 0, 74, 0, 0]).map((m, i) =>
+          i === 0 ? { ...m, sampledAt: '2026-12-01T16:00:05.000Z', dataUntil: '2026-12-01T16:00:00.000Z', stale: true } : { ...m, dataUntil: '2026-12-01T17:38:00.000Z', sampledAt: '2026-12-01T17:45:05.000Z' },
+        ),
+      },
+      {
+        accountId: 'acc-0003',
+        label: 'example-studio',
+        plan: 'paid',
+        state: 'ok',
+        metrics: [
+          metric({ metric: 'workers.requests', label: 'Workers requests', used: 1000, percent: 1, overridden: true, dataUntil: '2026-12-01T17:38:00.000Z', sampledAt: '2026-12-01T17:45:05.000Z' }),
+          metric({ metric: 'kv.reads', label: 'KV reads', used: 1200, limit: null, percent: null, state: 'none', dataUntil: '2026-12-01T17:30:00.000Z', sampledAt: '2026-12-01T17:45:05.000Z' }),
+        ],
+      },
+    ],
+  },
+  security: {
+    zones: [
+      zone('example.com', 'acc-0001', 'in sync'),
+      zone('shop.example.com', 'acc-0001', 'drift'),
+      zone('api.example.com', 'acc-0001', 'drift'),
+      zone('old.example.com', 'acc-0001', 'error'),
+      zone('example.org', 'acc-0002', 'drift'),
+      zone('legacy.example.org', 'acc-0002', 'legacy'),
+      zone('docs.example.org', 'acc-0002', 'in sync'),
+      zone('example.net', 'acc-0003', 'in sync'),
+      zone('www.example.net', 'acc-0003', 'in sync'),
+      zone('new.example.net', null, 'never checked'),
+    ],
+  },
+  service: { jobs: [], alerts: [], runnable: [] },
+});
+
 const EMPTY: Overview = { generatedAt: NOW, usage: { accounts: [] }, security: { zones: [] }, service: { jobs: [], alerts: [], runnable: [] } };
 
 const VIEWS: PageView[] = [{ page: 'overview' }, { page: 'account', accountId: 'acc-0002' }, { page: 'service' }, { page: 'not-found' }];
@@ -119,6 +191,22 @@ function serviceStatus(html: string): string {
 /** Every script tag in the HTML, with its attributes and its body. */
 function scripts(html: string): { attrs: string; body: string }[] {
   return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].map((m) => ({ attrs: m[1] ?? '', body: m[2] ?? '' }));
+}
+
+/** The <tr> of an account row of the Accounts table, by its account label. */
+function accountRow(html: string, label: string): string {
+  return [...html.matchAll(/<tr data-index="[\s\S]*?<\/tr>/g)].map((m) => m[0]).find((row) => row.includes(`<span class="account-name">${label}</span>`)) ?? '';
+}
+
+/** The cells of a table row, in column order. */
+function cells(row: string): string[] {
+  return [...row.matchAll(/<td\b[\s\S]*?<\/td>/g)].map((m) => m[0]);
+}
+
+/** The column of a header name in the Accounts table. */
+function column(html: string, name: string): number {
+  const head = /<thead>([\s\S]*?)<\/thead>/.exec(html)?.[1] ?? '';
+  return [...head.matchAll(/<th\b[\s\S]*?<\/th>/g)].findIndex((m) => m[0].includes(`<span>${name}</span>`));
 }
 
 describe('page render snapshots', () => {
@@ -140,6 +228,121 @@ describe('page render snapshots', () => {
 
   it('renders the not-found page in the shared shell', () => {
     expect(shell(renderPage(TEMPLATE, FULL, { page: 'not-found' }))).toMatchSnapshot();
+  });
+});
+
+describe('overview page', () => {
+  const html = renderOverviewPage(THREE);
+
+  it('renders the Accounts panel of the redesign mockups', () => {
+    expect(html).toMatchSnapshot();
+  });
+
+  it('has one row per account, in the order of the usage section', () => {
+    const labels = [...html.matchAll(/<span class="account-name">([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(labels).toEqual(['example-shop', 'example-labs', 'example-studio']);
+    expect(html.match(/<tr data-index=/g)).toHaveLength(3);
+  });
+
+  it('has the columns of the plan, one per metric of METRICS in table order', () => {
+    expect(OVERVIEW_METRICS.map((c) => c.metric)).toEqual(METRIC_IDS);
+    const names = [...(/<thead>([\s\S]*?)<\/thead>/.exec(html)?.[1] ?? '').matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(names).toEqual(['Account', 'Plan', 'Hyperdrive', 'Workers', 'KV reads', 'KV writes', 'KV deletes', 'KV lists', 'Security', 'Resets in', 'Data until']);
+    expect(html.match(/<th scope="col"[^>]*>(<button[^>]*>)?<svg class="icon"/g)).toHaveLength(names.length);
+  });
+
+  it('shows a drift badge, an error badge and a red dot for an account with a drift zone and an error zone', () => {
+    const row = accountRow(html, 'example-shop');
+    const security = cells(row)[column(html, 'Security')] ?? '';
+    expect(security).toContain('4 zones');
+    expect(security).toContain('<span class="badge tone-warn">2 drift</span><span class="badge tone-over">1 error</span>');
+    expect(security).not.toContain('all in sync');
+    expect(row).toContain('<span class="dot tone-over" aria-hidden="true"></span><span class="account-name">example-shop</span><span class="visually-hidden"> (error or over a limit)</span>');
+  });
+
+  it('shows a yellow badge for a legacy zone and a yellow dot for a metric near its limit', () => {
+    const row = accountRow(html, 'example-labs');
+    expect(cells(row)[column(html, 'Security')]).toContain('<span class="badge tone-warn">1 drift</span><span class="badge tone-warn">1 legacy</span>');
+    expect(row).toContain('<span class="dot tone-warn" aria-hidden="true"></span>');
+  });
+
+  it('shows "all in sync" in muted text with no badge when no zone needs action', () => {
+    const security = cells(accountRow(html, 'example-studio'))[column(html, 'Security')] ?? '';
+    expect(security).toContain('2 zones<span class="muted">all in sync</span>');
+    expect(security).not.toContain('badge');
+    expect(accountRow(html, 'example-studio')).toContain('<span class="dot tone-ok" aria-hidden="true"></span>');
+  });
+
+  it('shows a metric at 74% with a yellow meter', () => {
+    const cell = cells(accountRow(html, 'example-labs'))[column(html, 'KV writes')] ?? '';
+    expect(cell).toContain('<span class="meter-value">74%</span>');
+    expect(cell).toContain('<progress class="meter tone-warn" max="100" value="74" aria-label="KV writes: 74% of the limit">74%</progress>');
+  });
+
+  it('shows a grey meter for a metric whose data is older than 30 minutes', () => {
+    const cell = cells(accountRow(html, 'example-labs'))[column(html, 'Hyperdrive')] ?? '';
+    expect(cell).toContain('<progress class="meter tone-old"');
+    expect(cell).toContain('old data');
+  });
+
+  it('shows "no limit" in muted text for a metric with no limit', () => {
+    const row = cells(accountRow(html, 'example-studio'));
+    expect(row[column(html, 'KV reads')]).toContain('<span class="muted">no limit</span>');
+    expect(row[column(html, 'Hyperdrive')]).toContain('<span class="muted">no limit</span>');
+    expect(row[column(html, 'Workers')]).toContain('<progress class="meter tone-ok"');
+  });
+
+  it('shows the plan, the reset countdown and the newest data time of each account', () => {
+    const row = cells(accountRow(html, 'example-studio'));
+    expect(row[column(html, 'Plan')]).toBe('<td>Paid</td>');
+    expect(row[column(html, 'Resets in')]).toBe('<td class="nowrap">6h 5m</td>');
+    expect(row[column(html, 'Data until')]).toBe('<td class="nowrap">17:38 UTC</td>');
+  });
+
+  it('links each account to its page with the account ID encoded', () => {
+    expect(accountRow(html, 'example-shop')).toContain('<a class="account-link" href="/account/acc-0001">');
+    const odd = renderOverviewPage({ ...EMPTY, usage: { accounts: [{ accountId: 'acc/0001 x', label: 'example-odd', plan: 'paid', state: 'none', metrics: [] }] } });
+    expect(odd).toContain('href="/account/acc%2F0001%20x"');
+  });
+
+  it('shows no zones table and no zone names, and counts the zones with no account in one line', () => {
+    expect(html.match(/<table/g)).toHaveLength(1);
+    expect(html).not.toContain('example.com');
+    expect(html).not.toContain('Zones');
+    expect(html).toContain('<p class="empty table-note">1 zone is not shown: no account in this table has its account ID.</p>');
+    const all = { ...THREE, security: { zones: THREE.security.zones.filter((z) => z.accountId !== null) } };
+    expect(renderOverviewPage(all)).not.toContain('table-note');
+  });
+
+  it('has a filter box and sortable headers for the account, the metrics and the security column', () => {
+    expect(html).toContain('<input id="accounts-filter" type="search" placeholder="Filter…"');
+    expect(html.match(/<th scope="col" data-sort-type="text">/g)).toHaveLength(1);
+    expect(html.match(/<th scope="col" data-sort-type="number">/g)).toHaveLength(7);
+    expect(accountRow(html, 'example-shop')).toContain('data-filter="example-shop free"');
+  });
+
+  it('shows one line with the cause when there is no account', () => {
+    const empty = renderOverviewPage(EMPTY);
+    expect(empty).toContain('<p class="empty">No accounts yet: run flarealoy account add.</p>');
+    expect(empty).not.toContain('<table');
+    expect(empty).not.toContain('accounts-filter');
+  });
+
+  it('gives a grey row state when nothing is known, and counts old data as no data', () => {
+    const account: UsageAccountView = { accountId: 'acc-0001', label: 'example-shop', plan: 'free', state: 'over', metrics: [] };
+    expect(accountRowState(account, [])).toBe('none');
+    expect(accountRowState(account, [zone('example.com', 'acc-0001', 'never checked')])).toBe('none');
+    const old = metric({ metric: 'kv.reads', label: 'KV reads', used: 100000, percent: 100, state: 'over', stale: true });
+    expect(accountRowState({ ...account, metrics: [old] }, [])).toBe('none');
+    expect(accountRowState({ ...account, metrics: [old] }, [zone('example.com', 'acc-0001', 'legacy')])).toBe('warn');
+    expect(accountRowState({ ...account, metrics: [{ ...old, stale: false }] }, [zone('example.com', 'acc-0001', 'in sync')])).toBe('over');
+  });
+
+  it('shows the count of zones with no verdict yet instead of "all in sync"', () => {
+    const overview = { ...THREE, security: { zones: [zone('example.com', 'acc-0001', 'never checked'), zone('example.org', 'acc-0001', 'in sync')] } };
+    const out = renderOverviewPage(overview);
+    expect(cells(accountRow(out, 'example-shop'))[column(out, 'Security')]).toContain('2 zones<span class="muted">1 never checked</span>');
+    expect(cells(accountRow(out, 'example-labs'))[column(out, 'Security')]).toContain('<span class="muted">no zones</span>');
   });
 });
 
@@ -208,22 +411,9 @@ describe('page render', () => {
   it('shows every time in UTC', () => {
     const html = renderPage(TEMPLATE, FULL);
     expect(html).toContain('Updated 14:32 UTC');
-    expect(html).toContain('data until 14:30 UTC');
-    expect(html).toContain('checked 2026-11-30 03:00 UTC');
-    expect(html).toContain('resets in <strong>9h 28m</strong>');
-  });
-
-  it('opens the zone links in a new tab, with no opener and no referrer', () => {
-    const html = renderPage(TEMPLATE, FULL);
-    expect(html).toContain('<a href="https://dash.cloudflare.com/acc-0001/example.com" target="_blank" rel="noopener noreferrer">');
-  });
-
-  it('shows one line of text in each empty section', () => {
-    const html = renderPage(TEMPLATE, EMPTY);
-    expect(html).toContain('No usage data yet: no account is set up, so usage.check has nothing to read.');
-    expect(html).toContain('No zones yet: no zone is managed.');
-    expect(html).toContain('No job has run yet.');
-    expect(html).toContain('No alerts sent yet.');
+    expect(html).toContain('<td class="nowrap">14:30 UTC</td>');
+    expect(html).toContain('<td class="nowrap">2026-11-30 09:00 UTC</td>');
+    expect(html).toContain('<td class="nowrap">9h 28m</td>');
   });
 
   it('escapes every value in the HTML and in the data block', () => {

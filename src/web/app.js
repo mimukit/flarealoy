@@ -3,7 +3,8 @@
 // page, draws the uPlot charts, asks /api/overview for new data every 60 seconds and renders the
 // current page again with the same renderer as the server (render.js). A 401 means the
 // session ended, so the page reloads to show the PIN screen. A Run now button sends POST /api/run
-// and renders the new overview when the run ends. The theme toggle keeps its choice in
+// and renders the new overview when the run ends. The filter box and the sortable column headers
+// of the Accounts table work on the rendered rows, and keep their text and order across a re-render. The theme toggle keeps its choice in
 // localStorage. No inline script, style attribute or event handler: the CSP forbids them, so this
 // file sets every style through the CSSOM.
 import { formatTime, pageTitle, renderPageBody, renderServiceStatus, updatedText } from './render.js';
@@ -19,6 +20,10 @@ let overview = null;
 let charts = [];
 /** The jobs whose Run now request has not answered yet. */
 const runningJobs = new Set();
+/** The text of the filter box of the Accounts table. */
+let filterText = '';
+/** The sorted column of the Accounts table, by index, or null for the order of the data. */
+let sort = null;
 
 /** The page this document shows, from the attributes the server put on <main>. */
 function readView() {
@@ -207,9 +212,70 @@ function show(next) {
   if (status !== null) status.outerHTML = renderServiceStatus(next);
   document.title = pageTitle(next, view);
   const main = document.getElementById('page');
+  const focused = document.activeElement?.id === 'accounts-filter' ? /** @type {HTMLInputElement} */ (document.activeElement) : null;
+  const selection = focused === null ? null : [focused.selectionStart, focused.selectionEnd];
   if (main !== null) main.innerHTML = renderPageBody(next, view);
+  restoreFilter(selection);
+  arrangeTable();
   markRunning();
   drawCharts();
+}
+
+// Filter and sort of the Accounts table
+
+/** Puts the filter text back in the new filter box, and the focus and the caret when it had them. */
+function restoreFilter(selection) {
+  const input = document.getElementById('accounts-filter');
+  if (!(input instanceof HTMLInputElement)) return;
+  input.value = filterText;
+  if (selection === null) return;
+  input.focus();
+  input.setSelectionRange(selection[0], selection[1]);
+}
+
+/** Hides the rows that do not hold the filter text, and orders the rows by the sorted column. */
+function arrangeTable() {
+  const table = document.getElementById('accounts-table');
+  if (!(table instanceof HTMLTableElement)) return;
+  const body = table.tBodies[0];
+  if (body === undefined) return;
+  const headers = [...table.tHead?.rows[0]?.cells ?? []];
+  headers.forEach((th, index) => {
+    if (!th.hasAttribute('data-sort-type')) return;
+    if (sort?.column === index) th.setAttribute('aria-sort', sort.direction === 1 ? 'ascending' : 'descending');
+    else th.removeAttribute('aria-sort');
+  });
+  const rows = [...body.rows];
+  if (sort !== null) {
+    const { column, direction } = sort;
+    const numeric = headers[column]?.getAttribute('data-sort-type') === 'number';
+    const key = (row) => row.cells[column]?.getAttribute('data-sort') ?? '';
+    const index = (row) => Number(row.getAttribute('data-index'));
+    rows.sort((a, b) => {
+      const order = numeric ? Number(key(a)) - Number(key(b)) : key(a).localeCompare(key(b), 'en', { sensitivity: 'base' });
+      return order === 0 ? index(a) - index(b) : order * direction;
+    });
+  } else {
+    rows.sort((a, b) => Number(a.getAttribute('data-index')) - Number(b.getAttribute('data-index')));
+  }
+  const needle = filterText.trim().toLowerCase();
+  let shown = 0;
+  for (const row of rows) {
+    const match = needle === '' || (row.getAttribute('data-filter') ?? '').includes(needle);
+    row.hidden = !match;
+    if (match) shown += 1;
+    body.append(row);
+  }
+  const noMatch = document.getElementById('accounts-no-match');
+  if (noMatch !== null) noMatch.hidden = shown > 0;
+}
+
+/** A click on a sortable header: the first click sorts names A to Z and numbers high to low. */
+function sortBy(th) {
+  const column = th.cellIndex;
+  const first = th.getAttribute('data-sort-type') === 'number' ? -1 : 1;
+  sort = sort?.column === column ? { column, direction: -sort.direction } : { column, direction: first };
+  arrangeTable();
 }
 
 /** Keeps the button of a job that runs now disabled across a re-render. */
@@ -295,12 +361,28 @@ function start() {
   });
   overview = readFirstOverview();
   drawCharts();
-  // One listener on <main>, because each poll replaces the rows and their buttons.
-  document.getElementById('page')?.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest('button[data-run-job]') : null;
+  // One listener of each kind on <main>, because each poll replaces the rows and their buttons.
+  const main = document.getElementById('page');
+  main?.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const th = target?.closest('th[data-sort-type]');
+    if (th instanceof HTMLTableCellElement && target?.closest('button') !== null) {
+      sortBy(th);
+      return;
+    }
+    const button = target?.closest('button[data-run-job]');
     const name = button?.getAttribute('data-run-job');
     if (name) void runJob(name);
   });
+  main?.addEventListener('input', (event) => {
+    if (!(event.target instanceof HTMLInputElement) || event.target.id !== 'accounts-filter') return;
+    filterText = event.target.value;
+    arrangeTable();
+  });
+  // The browser may fill the filter box from its form history before this script runs.
+  const input = document.getElementById('accounts-filter');
+  if (input instanceof HTMLInputElement) filterText = input.value;
+  arrangeTable();
   window.setInterval(() => void poll(), POLL_MS);
 }
 

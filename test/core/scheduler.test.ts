@@ -527,7 +527,7 @@ describe('flarealoy run', () => {
     const page = got[0]?.body ?? '';
     expect(page).toContain('<main id="page" class="page" data-page="overview"');
     expect(page).toContain('Updated 00:00 UTC');
-    expect(page).toContain('No usage data yet');
+    expect(page).toContain('No accounts yet: run flarealoy account add.');
     expect(page).toContain('core.heartbeat');
     expect(got[5]?.body).toContain('uPlot');
   });
