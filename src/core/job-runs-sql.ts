@@ -16,6 +16,8 @@ CREATE TABLE core_job_runs (
 
 export const JOB_RUNS_SQL = {
   last: `SELECT job, started_at, finished_at, status, error FROM core_job_runs WHERE job = ?`,
+  /** The last run of every job, by job name: the service section of the web monitor overview. */
+  list: `SELECT job, started_at, finished_at, status, error FROM core_job_runs ORDER BY job`,
   record: `INSERT INTO core_job_runs (job, started_at, finished_at, status, error) VALUES (?, ?, ?, ?, ?)
 ON CONFLICT (job) DO UPDATE SET started_at = excluded.started_at, finished_at = excluded.finished_at, status = excluded.status, error = excluded.error`,
 } as const;

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>flarealoy</title>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/uPlot.min.css">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/uPlot.iife.min.js" defer></script>
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<header class="top">
+<div class="top-inner">
+<span class="brand">flarealoy</span>
+<span class="top-rule" aria-hidden="true"></span>
+<span id="updated" class="updated">{{updated}}</span>
+<span id="poll-status" class="poll-status" role="status"></span>
+<span class="top-actions">
+<button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
+<svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+</button>
+<form method="post" action="/logout"><button class="button" type="submit">Log out</button></form>
+</span>
+</div>
+</header>
+<main id="overview" class="overview">
+{{main}}
+</main>
+<script type="application/json" id="overview-data">{{data}}</script>
+</body>
+</html>

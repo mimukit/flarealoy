@@ -1,0 +1,235 @@
+// The browser side of the flarealoy web monitor. It reads the first overview from the JSON data
+// block the server put in the page, draws the uPlot charts, asks /api/overview for new data every
+// 60 seconds and renders it with the same renderer as the server (render.js). A 401 means the
+// session ended, so the page reloads to show the PIN screen. The theme toggle keeps its choice in
+// localStorage. No inline script, style attribute or event handler: the CSP forbids them, so this
+// file sets every style through the CSSOM.
+import { renderMain, updatedText, formatTime } from './render.js';
+
+const POLL_MS = 60_000;
+const THEME_KEY = 'flarealoy-theme';
+const DAY_S = 86_400;
+const root = document.documentElement;
+
+/** @type {any} The overview the page shows now. */
+let overview = null;
+/** @type {{ plot: any, observer: ResizeObserver }[]} */
+let charts = [];
+
+function readFirstOverview() {
+  const block = document.getElementById('overview-data');
+  if (block === null) return null;
+  try {
+    return JSON.parse(block.textContent ?? '');
+  } catch {
+    return null;
+  }
+}
+
+// Theme
+
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+function currentTheme() {
+  const set = root.getAttribute('data-theme');
+  if (set === 'dark' || set === 'light') return set;
+  return darkQuery.matches ? 'dark' : 'light';
+}
+
+function labelToggle() {
+  const button = document.getElementById('theme-toggle');
+  if (button === null) return;
+  button.setAttribute('aria-label', currentTheme() === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme');
+}
+
+function toggleTheme() {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  root.setAttribute('data-theme', next);
+  try {
+    window.localStorage.setItem(THEME_KEY, next);
+  } catch {
+    // No localStorage: the choice holds until the page reloads.
+  }
+  labelToggle();
+  drawCharts();
+}
+
+// Charts
+
+function cssVar(name) {
+  return getComputedStyle(root).getPropertyValue(name).trim();
+}
+
+/** 125000 -> "125k", for the narrow chart axes. */
+function compact(n) {
+  if (n >= 1e6) return `${trim(n / 1e6)}M`;
+  if (n >= 1e3) return `${trim(n / 1e3)}k`;
+  return String(n);
+}
+
+function trim(n) {
+  return n >= 10 ? String(Math.round(n)) : String(Math.round(n * 10) / 10);
+}
+
+function axes(xValues, xSplits) {
+  const stroke = cssVar('--muted');
+  const grid = { stroke: cssVar('--grid'), width: 1 };
+  const ticks = { show: false };
+  return [
+    { stroke, grid, ticks, values: xValues, splits: xSplits, size: 28, font: '11px system-ui, sans-serif' },
+    { stroke, grid, ticks, values: (_u, splits) => splits.map(compact), size: 44, font: '11px system-ui, sans-serif' },
+  ];
+}
+
+function toneColor(metric) {
+  if (metric.stale) return cssVar('--old');
+  return cssVar({ ok: '--ok', warn: '--warn', over: '--over', none: '--none' }[metric.state] ?? '--none');
+}
+
+/** Today, the last 7 days in a lighter color, and the limit as a dashed line, by hour UTC. */
+function todayOptions(metric, width) {
+  const minutes = new Set([0, 1440]);
+  for (const series of [metric.today, ...metric.lastDays]) for (const p of series.points) minutes.add(p.minute);
+  const xs = [...minutes].sort((a, b) => a - b);
+  const column = (series) => {
+    const at = new Map(series.points.map((p) => [p.minute, p.used]));
+    return xs.map((m) => (at.has(m) ? at.get(m) : null));
+  };
+  const data = [xs.map((m) => m / 60), ...metric.lastDays.map(column), column(metric.today)];
+  const series = [{}, ...metric.lastDays.map((d) => ({ label: d.day, stroke: cssVar('--chart-past'), width: 1, spanGaps: true, points: { show: false } }))];
+  series.push({ label: 'today', stroke: toneColor(metric), width: 2, spanGaps: true, points: { show: false } });
+  let top = 0;
+  for (const column of data.slice(1)) for (const v of column) if (v !== null && v > top) top = v;
+  if (metric.limit !== null) {
+    data.push(xs.map(() => metric.limit));
+    series.push({ label: 'limit', stroke: cssVar('--chart-limit'), width: 1, dash: [4, 4], points: { show: false } });
+    top = Math.max(top, metric.limit);
+  }
+  return {
+    options: {
+      width,
+      height: 130,
+      legend: { show: false },
+      cursor: { show: false },
+      padding: [8, 18, 0, 0],
+      scales: { x: { time: false, range: [0, 24] }, y: { range: [0, top > 0 ? top * 1.08 : 1] } },
+      axes: axes((_u, splits) => splits.map((h) => `${String(h).padStart(2, '0')}:00`), () => [0, 6, 12, 18, 24]),
+      series,
+    },
+    data,
+  };
+}
+
+/** The highest total of each of the last 90 days, with the limit, by UTC day. */
+function dailyOptions(metric, width) {
+  const end = Date.parse(`${metric.today.day}T00:00:00Z`) / 1000;
+  const start = end - 89 * DAY_S;
+  const xs = metric.daily.map((d) => Date.parse(`${d.day}T00:00:00Z`) / 1000);
+  const data = [xs, metric.daily.map((d) => d.used)];
+  const series = [{}, { label: 'highest total', stroke: metric.stale ? cssVar('--old') : cssVar('--chart-history'), width: 2, points: { show: xs.length < 3, size: 5 } }];
+  let top = Math.max(0, ...data[1]);
+  if (metric.limit !== null) {
+    data.push(xs.map(() => metric.limit));
+    series.push({ label: 'limit', stroke: cssVar('--chart-limit'), width: 1, dash: [4, 4], points: { show: false } });
+    top = Math.max(top, metric.limit);
+  }
+  const splits = [];
+  for (let t = start; t <= end; t += 15 * DAY_S) splits.push(t);
+  if (splits[splits.length - 1] !== end) splits.push(end);
+  return {
+    options: {
+      width,
+      height: 120,
+      legend: { show: false },
+      cursor: { show: false },
+      padding: [8, 22, 0, 0],
+      scales: { x: { time: false, range: [start, end] }, y: { range: [0, top > 0 ? top * 1.08 : 1] } },
+      axes: axes(
+        (_u, values) => values.map((t) => (t === end ? 'today' : `${Math.round((t - end) / DAY_S)}d`)),
+        () => splits,
+      ),
+      series,
+    },
+    data,
+  };
+}
+
+function destroyCharts() {
+  for (const chart of charts) {
+    chart.observer.disconnect();
+    chart.plot.destroy();
+  }
+  charts = [];
+}
+
+function drawCharts() {
+  destroyCharts();
+  if (overview === null || typeof window.uPlot !== 'function') return;
+  for (const el of document.querySelectorAll('.chart[data-chart]')) {
+    const account = overview.usage.accounts[Number(el.getAttribute('data-account'))];
+    const metric = account?.metrics[Number(el.getAttribute('data-metric'))];
+    if (metric === undefined) continue;
+    const width = Math.max(el.clientWidth, 120);
+    const { options, data } = el.getAttribute('data-chart') === 'daily' ? dailyOptions(metric, width) : todayOptions(metric, width);
+    const plot = new window.uPlot(options, data, el);
+    const observer = new ResizeObserver(() => {
+      const next = Math.max(el.clientWidth, 120);
+      if (next !== plot.width) plot.setSize({ width: next, height: options.height });
+    });
+    observer.observe(el);
+    charts.push({ plot, observer });
+  }
+}
+
+// Data
+
+function show(next) {
+  overview = next;
+  const updated = document.getElementById('updated');
+  if (updated !== null) updated.textContent = updatedText(next);
+  const main = document.getElementById('overview');
+  // renderMain escapes every value, so the string holds no markup from the data.
+  if (main !== null) main.innerHTML = renderMain(next);
+  drawCharts();
+}
+
+function setStatus(text) {
+  const status = document.getElementById('poll-status');
+  if (status !== null) status.textContent = text;
+}
+
+let polling = false;
+
+async function poll() {
+  if (polling) return;
+  polling = true;
+  try {
+    const res = await fetch('/api/overview', { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } });
+    if (res.status === 401) {
+      window.location.reload();
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    show(await res.json());
+    setStatus('');
+  } catch {
+    const at = new Date().toISOString();
+    setStatus(`Update failed at ${formatTime(at, at)}; the next try is in 60 s.`);
+  } finally {
+    polling = false;
+  }
+}
+
+function start() {
+  labelToggle();
+  document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
+  darkQuery.addEventListener('change', () => {
+    labelToggle();
+    drawCharts();
+  });
+  overview = readFirstOverview();
+  drawCharts();
+  window.setInterval(poll, POLL_MS);
+}
+
+start();

@@ -1,13 +1,18 @@
 // Node-only: the scheduler's real clock and timers, its run store on the SQLite database, and the
 // `flarealoy run` service. The service opens the database, builds every registered job, and runs
 // the core loop (src/core/scheduler.ts) until SIGTERM or SIGINT. A job that runs at the signal
-// finishes first, then the service closes the database and exits 0.
+// finishes first, then the service closes the database and exits 0. With FLAREALOY_WEB_PIN set, the
+// service also starts the web monitor (src/node/web.ts) and closes it at the stop signal, before the
+// database closes.
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { JOB_RUNS_SQL } from '../core/job-runs-sql.js';
 import { runScheduler, SchedulerError, type Job, type JobRun, type JobRunStore, type SchedulerClock, type SchedulerLog } from '../core/scheduler.js';
 import { StoreError } from '../core/store.js';
 import { registeredJobs, type JobContext } from './jobs.js';
+import { overviewProvider } from './overview.js';
+import { loadPageTemplate, pageRenderer, webAssetDirs } from './page.js';
 import { openDatabase, resolveDbPath } from './sqlite-store.js';
+import { startWebServer, webConfig, type OverviewProvider, type PageRenderer, type WebServer } from './web.js';
 
 /** setTimeout holds at most this many milliseconds; a longer wait wakes early and the loop sleeps again. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
@@ -60,6 +65,19 @@ export interface ServiceOptions {
   extraJobs?: (db: DatabaseSync) => Job[];
   /** Fakes the registered jobs use, for tests. */
   jobDeps?: JobContext['deps'];
+  /** Web server seams, for tests. */
+  web?: {
+    /** Default: 0.0.0.0. */
+    host?: string;
+    /** Overrides FLAREALOY_WEB_PORT; 0 picks a free port. */
+    port?: number;
+    /** Default: the clock's now. */
+    now?: () => Date;
+    /** Default: the overview of the database (src/node/overview.ts). */
+    overview?: OverviewProvider;
+    /** Called with the bound port once the server listens. */
+    onListening?: (port: number) => void;
+  };
 }
 
 /** Turns SIGTERM and SIGINT into an abort, and logs the signal once. */
@@ -81,8 +99,28 @@ function stopOnSignals(log: SchedulerLog): { signal: AbortSignal; release: () =>
   };
 }
 
+/**
+ * The page and the asset folders of the web server, with the template read once. A missing
+ * template is logged and the server shows its placeholder page, because the jobs matter more.
+ */
+function webPage(db: DatabaseSync, log: SchedulerLog, clock: SchedulerClock): { page?: PageRenderer; assetsDir?: string[] } {
+  try {
+    const assetsDir = webAssetDirs();
+    return { page: pageRenderer(db, loadPageTemplate(assetsDir)), assetsDir };
+  } catch (error) {
+    log.err(`${clock.now().toISOString()} flarealoy web: cannot read the page files (${(error as Error).message}); the page shows a placeholder`);
+    return {};
+  }
+}
+
 /** `flarealoy run`: returns the exit code once the service stops. */
 export async function runService(env: Record<string, string | undefined>, log: SchedulerLog, options: ServiceOptions = {}): Promise<number> {
+  const web = webConfig(env);
+  if (web.kind === 'error') {
+    log.err(web.message);
+    return 2;
+  }
+  const clock = options.clock ?? realClock;
   const path = resolveDbPath(env);
   let db: DatabaseSync;
   try {
@@ -92,14 +130,36 @@ export async function runService(env: Record<string, string | undefined>, log: S
     return 2;
   }
   const stop = options.signal === undefined ? stopOnSignals(log) : { signal: options.signal, release: () => {} };
+  let server: WebServer | undefined;
   try {
     const jobs = [...registeredJobs({ env, db, ...(options.jobDeps === undefined ? {} : { deps: options.jobDeps }) }), ...(options.extraJobs?.(db) ?? [])];
-    await runScheduler(jobs, { clock: options.clock ?? realClock, store: sqliteJobRuns(db), log, signal: stop.signal });
+    if (web.kind === 'off') {
+      log.out(`${clock.now().toISOString()} flarealoy run: web page off; set FLAREALOY_WEB_PIN to turn it on`);
+    } else {
+      const page = webPage(db, log, clock);
+      server = await startWebServer({
+        pin: web.pin,
+        port: options.web?.port ?? web.port,
+        log,
+        now: options.web?.now ?? (() => clock.now()),
+        ...(options.web?.host === undefined ? {} : { host: options.web.host }),
+        overview: options.web?.overview ?? overviewProvider(db),
+        ...page,
+      });
+      if (server !== undefined) {
+        options.web?.onListening?.(server.port);
+        // Stop serving at the signal, while a running job still gets its grace time.
+        const running = server;
+        stop.signal.addEventListener('abort', () => void running.close(), { once: true });
+      }
+    }
+    await runScheduler(jobs, { clock, store: sqliteJobRuns(db), log, signal: stop.signal });
     return 0;
   } catch (error) {
     log.err(error instanceof SchedulerError || error instanceof StoreError ? error.message : `error: ${(error as Error).message}`);
     return 2;
   } finally {
+    await server?.close();
     stop.release();
     db.close();
   }

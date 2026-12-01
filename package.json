@@ -15,7 +15,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/copy-baseline.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check:private": "node scripts/check-private-strings.mjs"
@@ -25,6 +25,7 @@
     "cloudflare": "7.3.0",
     "ink": "8.0.0",
     "react": "19.3.1",
+    "uplot": "1.6.32",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },

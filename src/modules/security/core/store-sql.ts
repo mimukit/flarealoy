@@ -129,3 +129,12 @@ export const SQL = {
   listRuns: `SELECT id, created_at FROM runs ORDER BY id`,
   listRunZones: `SELECT id, run_id, zone, state, changes, error FROM run_zones ORDER BY run_id, id`,
 } as const;
+
+/** The queries of the web monitor overview (src/modules/security/core/overview.ts). */
+export const OVERVIEW_SQL = {
+  /** The newest run_zones row of each zone name, with the time of its run. */
+  lastZoneStates: `SELECT z.zone, z.state, z.changes, z.error, r.created_at FROM run_zones z
+JOIN runs r ON r.id = z.run_id
+WHERE z.id IN (SELECT max(id) FROM run_zones GROUP BY zone)
+ORDER BY z.zone`,
+} as const;

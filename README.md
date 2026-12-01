@@ -29,7 +29,7 @@ The repo ships a `Dockerfile` and [`docker-compose.yml`](docker-compose.yml). Th
 To deploy with [Dokploy](https://dokploy.com):
 
 1. Create a Dokploy compose app from this repo, with `docker-compose.yml` as the compose file. Dokploy builds the image; there is no image registry.
-2. Set the environment values in Dokploy: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_WRITE_TOKEN`, and the ntfy variables from [Alerts](#alerts). Never write a token into the compose file.
+2. Set the environment values in Dokploy: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_WRITE_TOKEN`, the ntfy variables from [Alerts](#alerts), and `FLAREALOY_WEB_PIN` and `FLAREALOY_WEB_BIND` from [The web monitor](#the-web-monitor). Never write a token or the PIN into the compose file.
 3. Add a Dokploy volume backup for the `flarealoy-data` volume. Flarealoy does not copy the database file itself.
 4. Deploy. The service creates `/data/flarealoy.sqlite`, runs every job on its interval and logs one line for each run. It stops cleanly on SIGTERM. Until the database holds a baseline, each `security.diff` run logs an error line; this stops after step 6 or step 8.
 5. Add the [shell function](#run-commands-over-ssh) on each machine you work from.
@@ -53,6 +53,37 @@ Two more variables change `usage.check`. Set them in Dokploy too.
 |----------|--------------|---------|
 | `FLAREALOY_USAGE_RETENTION` | `usage.check` deletes the usage samples older than this age in each run, such as `30d`. `off` is not valid. | `90d` |
 | `FLAREALOY_USAGE_HEARTBEAT_URL` | A push monitor URL, such as an Uptime Kuma or Gatus push URL. After each `usage.check` run without failures, the job sends a GET to it, so the monitor alerts you when the pushes stop. The URL holds a secret token: flarealoy names only its host in errors. | none |
+
+## The web monitor
+
+`flarealoy run` also serves a read-only web page with the usage of each account, the security state of each zone, the last run of each job and the last sent alerts. The page asks the server for new data every 60 seconds. It has no write action. Open it only from your tailnet, the same way you open the Dokploy panel.
+
+| Variable | What it does | Default |
+|----------|--------------|---------|
+| `FLAREALOY_WEB_PIN` | The PIN of the page, 6 characters or more. With no value the page is off, and `flarealoy run` logs one line that says so. A shorter PIN stops `flarealoy run` with exit code 2. | not set |
+| `FLAREALOY_WEB_BIND` | The host IP address that Docker publishes the page on. Set it to the host's tailnet IP. With no value the page opens on the host only (`127.0.0.1`). | `127.0.0.1` |
+| `FLAREALOY_WEB_HOST_PORT` | The host port of the page. | `8080` |
+| `FLAREALOY_WEB_PORT` | The port of the page inside the container. Keep `8080`, because the compose file maps the host port to container port 8080. | `8080` |
+
+To turn on the page:
+
+1. Set `FLAREALOY_WEB_PIN` in Dokploy to a PIN of 6 characters or more. The PIN is a secret: never write it into the compose file.
+2. Set `FLAREALOY_WEB_BIND` in Dokploy to the host's tailnet IP. `tailscale ip -4` on the host prints it.
+3. Make Docker start after `tailscaled`. Docker cannot publish a port on an IP address that does not exist yet, so at boot it must wait for the tailnet IP. Run `sudo systemctl edit docker.service` on the host and add the override below, then run `sudo systemctl daemon-reload`.
+4. Deploy the service in Dokploy.
+5. Open `http://<tailnet IP>:8080` from a device on your tailnet and enter the PIN.
+
+```ini
+[Unit]
+After=tailscaled.service
+Wants=tailscaled.service
+```
+
+After a host reboot, open the page again to check that it loads. When it does not load, the tailnet IP was not ready when Docker started the container; restart the service in Dokploy.
+
+Never set `FLAREALOY_WEB_BIND` to `0.0.0.0` or leave out the IP address in the ports entry. A bind on all addresses makes the page public on the internet, because Docker writes its own firewall rules and bypasses `ufw`. The page shows your account labels and zone names.
+
+After 5 wrong PINs in 15 minutes, the server refuses every PIN for 15 minutes, also the correct one, and logs one line. The limit counts the wrong PINs from all devices together. A correct PIN gives a session cookie that lasts 30 days. The server keeps the sessions in memory, so a restart or a deploy of the service ends every session and you enter the PIN again. The `Log out` button ends the session of that browser.
 
 ## Run commands over SSH
 
@@ -102,7 +133,7 @@ Top-level commands:
 | `flarealoy export <file>` | Writes every table of every module to one new JSON file, with mode 0600. It never overwrites a file. |
 | `flarealoy import <file\|->` | Loads an export file, or stdin for `-`, into an empty database. It also loads a flarewall export. It never merges. |
 | `flarealoy test-alert` | Sends one test alert through the configured alert channel. |
-| `flarealoy run` | Runs every registered job on its interval until SIGTERM or SIGINT. The Docker image runs this command. |
+| `flarealoy run` | Runs every registered job on its interval until SIGTERM or SIGINT. With `FLAREALOY_WEB_PIN` set, it also serves [the web monitor](#the-web-monitor). The Docker image runs this command. |
 
 Usage commands:
 
@@ -267,6 +298,7 @@ This repo holds code and a generic default baseline. Your accounts, zone invento
 - [docs/plans/0003-plan-d1-data-store-2026-10-21.md](docs/plans/0003-plan-d1-data-store-2026-10-21.md): the SQLite data store.
 - [docs/plans/0004-plan-flarealoy-migration-2026-11-25.md](docs/plans/0004-plan-flarealoy-migration-2026-11-25.md): the move from flarewall to Flarealoy, the server and the alerts.
 - [docs/plans/0005-plan-usage-module-2026-12-01.md](docs/plans/0005-plan-usage-module-2026-12-01.md): the usage module and its plan limit alerts.
+- [docs/plans/0006-plan-web-monitor-2026-12-01.md](docs/plans/0006-plan-web-monitor-2026-12-01.md): the web monitor page.
 
 ## Stack
 

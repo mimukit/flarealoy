@@ -20,4 +20,6 @@ export const ALERTS_SQL = {
   keys: `SELECT dedupe_key FROM core_alerts WHERE substr(dedupe_key, 1, length(?1)) = ?1 ORDER BY id`,
   release: `DELETE FROM core_alerts WHERE dedupe_key = ?`,
   list: `SELECT dedupe_key, title, severity, sent_at FROM core_alerts ORDER BY id`,
+  /** The newest `?` sent alerts, newest first: the service section of the web monitor overview. */
+  recent: `SELECT title, severity, sent_at FROM core_alerts ORDER BY id DESC LIMIT ?`,
 } as const;
