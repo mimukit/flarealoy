@@ -525,7 +525,7 @@ describe('flarealoy run', () => {
       ['/assets/uPlot.min.css', 200, 'text/css; charset=utf-8'],
     ]);
     const page = got[0]?.body ?? '';
-    expect(page).toContain('<main id="overview"');
+    expect(page).toContain('<main id="page" class="page" data-page="overview"');
     expect(page).toContain('Updated 00:00 UTC');
     expect(page).toContain('No usage data yet');
     expect(page).toContain('core.heartbeat');

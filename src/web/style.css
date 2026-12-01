@@ -1,7 +1,8 @@
 /* flarealoy web monitor. Light theme by default; dark from the device setting, or from the
    data-theme attribute that theme.js and the toggle set. State colors: green under 70% or in sync,
    yellow from 70% or drift or legacy, red at 100% or error, grey for old data and no verdict. Every
-   color comes with a text label. */
+   color comes with a text label. The tokens and the rules are in DESIGN.md: one 1280px column,
+   1px borders and no shadows, panels for groups, tables for lists, tabs for the parts of one item. */
 
 :root {
   color-scheme: light;
@@ -168,6 +169,7 @@ a {
 .icon-button,
 .button-primary {
   font: inherit;
+  line-height: 1.2;
   min-height: 36px;
   border-radius: 6px;
   cursor: pointer;
@@ -185,10 +187,17 @@ a {
   padding: 0.35rem 0.85rem;
 }
 
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .button-small {
   min-height: 28px;
   padding: 0.15rem 0.6rem;
   font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .button:disabled {
@@ -234,12 +243,23 @@ a {
   .row a:hover .zone-name {
     text-decoration: underline;
   }
+
+  .service-status:hover,
+  .tab:hover {
+    background: var(--panel-2);
+  }
+
+  .table tbody tr:hover > * {
+    background: var(--panel-2);
+  }
 }
 
 @media (pointer: coarse) {
   .button,
   .icon-button,
-  .button-primary {
+  .button-primary,
+  .service-status,
+  .tab {
     min-height: 44px;
   }
 
@@ -323,16 +343,21 @@ a {
   margin-bottom: 0.75rem;
 }
 
-/* Header */
+/* Header: one row on every page, inside the same 1280px column as the panels. */
 
 .brand {
   font-size: 1.4rem;
   font-weight: 800;
   letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+a.brand {
+  text-decoration: none;
 }
 
 .top {
-  background: var(--panel);
+  background: var(--bg);
   border-bottom: 1px solid var(--border);
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
@@ -340,11 +365,11 @@ a {
 .top-inner {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 0.6rem 1rem;
+  padding: 0.5rem 1rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.9rem;
+  gap: 0.5rem 0.75rem;
 }
 
 .top-rule {
@@ -354,7 +379,7 @@ a {
 }
 
 .updated {
-  font-size: 0.95rem;
+  color: var(--muted);
 }
 
 .poll-status {
@@ -369,7 +394,7 @@ a {
 .top-actions {
   margin-left: auto;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.5rem 0.75rem;
   align-items: center;
 }
 
@@ -377,13 +402,52 @@ a {
   margin: 0;
 }
 
-/* Layout: one column on a phone, a grid of cards on a wide screen. */
+.service-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0 0.5rem;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: background-color 120ms ease-out;
+}
 
-.overview {
+/* State dots: 8px, round, the strong state color, always next to a text. */
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--none);
+}
+
+.dot.tone-ok {
+  background: var(--ok);
+}
+
+.dot.tone-warn {
+  background: var(--warn);
+}
+
+.dot.tone-over {
+  background: var(--over);
+}
+
+.dot.tone-old {
+  background: var(--old);
+}
+
+/* Layout: one centered column of panels. */
+
+.page {
   max-width: 1280px;
   margin: 0 auto;
   padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px));
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -416,24 +480,171 @@ a {
   }
 }
 
+/* Panels: surface, a 1px border, 8px corners, 1rem padding, no shadow. */
+
 .panel,
 .card {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 0.85rem 1rem;
+  padding: 1rem;
   min-width: 0;
+}
+
+.panel-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 0.75rem;
+}
+
+.panel-subtitle {
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .empty {
   color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* The header panel of a detail page: the item name, then a meta line of facts separated by thin
+   vertical rules. */
+
+.page-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.page-head .page-title + * {
+  margin-top: 0.5rem;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.25rem;
+}
+
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.meta-item + .meta-item {
+  margin-left: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
+}
+
+/* Tabs: the parts of one item, inside the header panel of its page, spanning the panel width. */
+
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  padding: 0.35rem;
+  background: var(--panel-2);
+  border-radius: 8px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out;
+}
+
+.tab[aria-current="page"] {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+/* Tables: a header row on surface-raised with an icon and a name per column, rows separated by a
+   1px border. Inside a panel the table spans the panel width. On a narrow screen a wide table
+   scrolls sideways inside its panel and the first column stays in place. */
+
+.table-wrap {
+  margin: 0 -1rem -1rem;
+  overflow-x: auto;
+  border-radius: 0 0 8px 8px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 1rem;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 1rem;
+}
+
+.table th {
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  border-top: 1px solid var(--border);
+}
+
+.table th .icon {
+  margin-right: 0.35rem;
+}
+
+.table td {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+
+.table .num {
+  text-align: right;
+}
+
+.table td:first-child,
+.table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
 }
 
 /* Badges: a text label and a color for each state. */
 
 .badge {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.2;
   padding: 0.18rem 0.45rem;
@@ -703,7 +914,9 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .button,
   .icon-button,
-  .button-primary {
+  .button-primary,
+  .service-status,
+  .tab {
     transition: none;
   }
 }

@@ -1,5 +1,95 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`page render snapshots > renders the account page in the shared shell 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>example-blog · flarealoy</title>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/uPlot.min.css">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/uPlot.iife.min.js" defer></script>
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<header class="top">
+<div class="top-inner">
+<a class="brand" href="/">flarealoy</a>
+<span class="top-rule" aria-hidden="true"></span>
+<span id="updated" class="updated">Updated 14:32 UTC</span>
+<span id="poll-status" class="poll-status" role="status"></span>
+<span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: 1 job failed"><span class="dot tone-over" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: 1 job failed</span></a>
+<span class="top-rule" aria-hidden="true"></span>
+<button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
+<svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+</button>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
+</span>
+</div>
+</header>
+<main id="page" class="page" data-page="account" data-account="acc-0002">
+<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-blog</h1>
+<p class="meta"><span class="meta-item">Free plan</span><span class="meta-item">2 zones</span></p>
+</section>
+</main>
+<script type="application/json" id="overview-data">…</script>
+</body>
+</html>
+"
+`;
+
+exports[`page render snapshots > renders the not-found page in the shared shell 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Not found · flarealoy</title>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/uPlot.min.css">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/uPlot.iife.min.js" defer></script>
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<header class="top">
+<div class="top-inner">
+<a class="brand" href="/">flarealoy</a>
+<span class="top-rule" aria-hidden="true"></span>
+<span id="updated" class="updated">Updated 14:32 UTC</span>
+<span id="poll-status" class="poll-status" role="status"></span>
+<span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: 1 job failed"><span class="dot tone-over" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: 1 job failed</span></a>
+<span class="top-rule" aria-hidden="true"></span>
+<button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
+<svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+</button>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
+</span>
+</div>
+</header>
+<main id="page" class="page" data-page="not-found" data-account="">
+<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">Page not found</h1>
+<p class="empty">No page or account has this address. <a href="/">Go to the overview</a></p>
+</section>
+</main>
+<script type="application/json" id="overview-data">…</script>
+</body>
+</html>
+"
+`;
+
 exports[`page render snapshots > renders the page of an empty database 1`] = `
 "<!doctype html>
 <html lang="en">
@@ -17,20 +107,23 @@ exports[`page render snapshots > renders the page of an empty database 1`] = `
 <body>
 <header class="top">
 <div class="top-inner">
-<span class="brand">flarealoy</span>
+<a class="brand" href="/">flarealoy</a>
 <span class="top-rule" aria-hidden="true"></span>
 <span id="updated" class="updated">Updated 14:32 UTC</span>
 <span id="poll-status" class="poll-status" role="status"></span>
 <span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: no job has run yet"><span class="dot tone-none" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: no job has run yet</span></a>
+<span class="top-rule" aria-hidden="true"></span>
 <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
 <svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
 <svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
 </button>
-<form method="post" action="/logout"><button class="button" type="submit">Log out</button></form>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
 </span>
 </div>
 </header>
-<main id="overview" class="overview">
+<main id="page" class="page" data-page="overview" data-account="">
 <section class="section" aria-labelledby="usage-title">
 <h2 id="usage-title">Usage</h2>
 <p class="empty">No usage data yet: no account is set up, so usage.check has nothing to read.</p>
@@ -73,20 +166,23 @@ exports[`page render snapshots > renders the page with data in every state 1`] =
 <body>
 <header class="top">
 <div class="top-inner">
-<span class="brand">flarealoy</span>
+<a class="brand" href="/">flarealoy</a>
 <span class="top-rule" aria-hidden="true"></span>
 <span id="updated" class="updated">Updated 14:32 UTC</span>
 <span id="poll-status" class="poll-status" role="status"></span>
 <span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: 1 job failed"><span class="dot tone-over" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: 1 job failed</span></a>
+<span class="top-rule" aria-hidden="true"></span>
 <button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
 <svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
 <svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
 </button>
-<form method="post" action="/logout"><button class="button" type="submit">Log out</button></form>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
 </span>
 </div>
 </header>
-<main id="overview" class="overview">
+<main id="page" class="page" data-page="overview" data-account="">
 <section class="section" aria-labelledby="usage-title">
 <h2 id="usage-title">Usage</h2>
 <div class="cards">
@@ -225,6 +321,51 @@ exports[`page render snapshots > renders the page with data in every state 1`] =
 </section>
 </main>
 <script type="application/json" id="overview-data">{"generatedAt":"2026-12-01T14:32:00.000Z","usage":{"accounts":[{"accountId":"acc-0001","label":"example-shop","plan":"free","state":"ok","metrics":[{"metric":"workers_requests","label":"Workers requests","used":61200,"limit":100000,"overridden":false,"percent":61,"state":"ok","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":61200}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":61200}]},{"metric":"kv_writes","label":"KV writes","used":0,"limit":1000,"overridden":false,"percent":0,"state":"ok","sampledAt":null,"dataUntil":null,"stale":true,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[]},"lastDays":[],"daily":[]}]},{"accountId":"acc-0002","label":"example-blog","plan":"free","state":"warn","metrics":[{"metric":"kv_reads","label":"KV reads","used":480000,"limit":500000,"overridden":false,"percent":96,"state":"warn","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":480000}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":480000}]}]},{"accountId":"acc-0003","label":"example-api","plan":"free","state":"over","metrics":[{"metric":"workers_requests","label":"Workers requests","used":125000,"limit":100000,"overridden":false,"percent":125,"state":"over","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":125000}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":125000}]},{"metric":"kv_reads","label":"KV reads","used":28000,"limit":100000,"overridden":false,"percent":28,"state":"ok","sampledAt":"2026-12-01T13:30:05.000Z","dataUntil":"2026-12-01T13:30:00.000Z","stale":true,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":28000}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":28000}]}]},{"accountId":"acc-0004","label":"example-old","plan":"free","state":"ok","metrics":[{"metric":"workers_requests","label":"Workers requests","used":0,"limit":100000,"overridden":false,"percent":0,"state":"ok","sampledAt":"2026-11-30T09:00:05.000Z","dataUntil":"2026-11-30T09:00:00.000Z","stale":true,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[]},"lastDays":[],"daily":[{"day":"2026-11-30","used":9000}]}]},{"accountId":"acc-0005","label":"example-paid","plan":"paid","state":"none","metrics":[]},{"accountId":"acc-0006","label":"example-nolimit","plan":"paid","state":"none","metrics":[{"metric":"kv_reads","label":"KV reads","used":1200,"limit":null,"overridden":false,"percent":null,"state":"none","sampledAt":"2026-12-01T14:30:05.000Z","dataUntil":"2026-12-01T14:30:00.000Z","stale":false,"resetsInSeconds":34080,"today":{"day":"2026-12-01","points":[{"minute":0,"used":0},{"minute":870,"used":1200}]},"lastDays":[{"day":"2026-11-30","points":[{"minute":0,"used":0},{"minute":1440,"used":50000}]}],"daily":[{"day":"2026-11-30","used":50000},{"day":"2026-12-01","used":1200}]}]}]},"security":{"zones":[{"name":"example.com","zoneId":"zone-0001","accountId":"acc-0001","account":"example-shop","state":"in sync","changes":0,"error":null,"checkedAt":"2026-12-01T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0001/example.com"},{"name":"example.org","zoneId":"zone-0002","accountId":"acc-0002","account":"example-blog","state":"drift","changes":2,"error":null,"checkedAt":"2026-12-01T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0002/example.org"},{"name":"legacy.example.org","zoneId":"zone-0003","accountId":"acc-0002","account":"example-blog","state":"legacy","changes":1,"error":null,"checkedAt":"2026-11-30T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0002/legacy.example.org"},{"name":"shop.example.net","zoneId":"zone-0004","accountId":"acc-0003","account":"example-api","state":"error","changes":null,"error":"zone not found","checkedAt":"2026-12-01T03:00:00.000Z","url":"https://dash.cloudflare.com/acc-0003/shop.example.net"},{"name":"new.example.net","zoneId":"zone-0005","accountId":null,"account":null,"state":"never checked","changes":null,"error":null,"checkedAt":null,"url":null}]},"service":{"jobs":[{"job":"core.heartbeat","startedAt":"2026-12-01T00:00:00.000Z","finishedAt":"2026-12-01T00:00:00.000Z","status":"ok","error":null},{"job":"security.diff","startedAt":"2026-12-01T03:00:00.000Z","finishedAt":"2026-12-01T03:00:04.000Z","status":"ok","error":null},{"job":"usage.check","startedAt":"2026-12-01T14:30:00.000Z","finishedAt":"2026-12-01T14:30:30.000Z","status":"error","error":"Request timed out"}],"alerts":[{"title":"example-api: Workers requests at the limit","severity":"critical","sentAt":"2026-12-01T14:30:31.000Z"},{"title":"example.org: drift found","severity":"warning","sentAt":"2026-12-01T03:00:04.000Z"},{"title":"core.heartbeat","severity":"info","sentAt":"2026-11-30T00:00:00.000Z"}],"runnable":["security.diff","usage.check"]}}</script>
+</body>
+</html>
+"
+`;
+
+exports[`page render snapshots > renders the service page in the shared shell 1`] = `
+"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Service · flarealoy</title>
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/uPlot.min.css">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/uPlot.iife.min.js" defer></script>
+<script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+<header class="top">
+<div class="top-inner">
+<a class="brand" href="/">flarealoy</a>
+<span class="top-rule" aria-hidden="true"></span>
+<span id="updated" class="updated">Updated 14:32 UTC</span>
+<span id="poll-status" class="poll-status" role="status"></span>
+<span class="top-actions">
+<a id="service-status" class="service-status" href="/service" title="Service: 1 job failed"><span class="dot tone-over" aria-hidden="true"></span><span>Service</span><span class="visually-hidden">: 1 job failed</span></a>
+<span class="top-rule" aria-hidden="true"></span>
+<button id="theme-toggle" class="icon-button" type="button" aria-label="Switch the theme">
+<svg class="icon icon-moon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg class="icon icon-sun" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+</button>
+<span class="top-rule" aria-hidden="true"></span>
+<form method="post" action="/logout"><button class="button" type="submit"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6M10.5 11 13.5 8l-3-3M13.5 8H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Log out</span></button></form>
+</span>
+</div>
+</header>
+<main id="page" class="page" data-page="service" data-account="">
+<section class="panel page-head" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">Service</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>1 job failed</span><span class="meta-item">3 jobs</span><span class="meta-item">Last run 14:30 UTC</span></p>
+</section>
+</main>
+<script type="application/json" id="overview-data">…</script>
 </body>
 </html>
 "

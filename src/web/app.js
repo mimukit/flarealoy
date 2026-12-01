@@ -1,11 +1,12 @@
-// The browser side of the flarealoy web monitor. It reads the first overview from the JSON data
-// block the server put in the page, draws the uPlot charts, asks /api/overview for new data every
-// 60 seconds and renders it with the same renderer as the server (render.js). A 401 means the
+// The browser side of the flarealoy web monitor. It reads the page type (data-page and
+// data-account on <main>) and the first overview from the JSON data block the server put in the
+// page, draws the uPlot charts, asks /api/overview for new data every 60 seconds and renders the
+// current page again with the same renderer as the server (render.js). A 401 means the
 // session ended, so the page reloads to show the PIN screen. A Run now button sends POST /api/run
 // and renders the new overview when the run ends. The theme toggle keeps its choice in
 // localStorage. No inline script, style attribute or event handler: the CSP forbids them, so this
 // file sets every style through the CSSOM.
-import { renderMain, updatedText, formatTime } from './render.js';
+import { formatTime, pageTitle, renderPageBody, renderServiceStatus, updatedText } from './render.js';
 
 const POLL_MS = 60_000;
 const THEME_KEY = 'flarealoy-theme';
@@ -18,6 +19,17 @@ let overview = null;
 let charts = [];
 /** The jobs whose Run now request has not answered yet. */
 const runningJobs = new Set();
+
+/** The page this document shows, from the attributes the server put on <main>. */
+function readView() {
+  const main = document.getElementById('page');
+  const page = main?.getAttribute('data-page');
+  if (page === 'account') return { page, accountId: main?.getAttribute('data-account') ?? '' };
+  if (page === 'service' || page === 'not-found') return { page };
+  return { page: 'overview' };
+}
+
+const view = readView();
 
 function readFirstOverview() {
   const block = document.getElementById('overview-data');
@@ -190,9 +202,12 @@ function show(next) {
   overview = next;
   const updated = document.getElementById('updated');
   if (updated !== null) updated.textContent = updatedText(next);
-  const main = document.getElementById('overview');
-  // renderMain escapes every value, so the string holds no markup from the data.
-  if (main !== null) main.innerHTML = renderMain(next);
+  const status = document.getElementById('service-status');
+  // The renderers escape every value, so the strings hold no markup from the data.
+  if (status !== null) status.outerHTML = renderServiceStatus(next);
+  document.title = pageTitle(next, view);
+  const main = document.getElementById('page');
+  if (main !== null) main.innerHTML = renderPageBody(next, view);
   markRunning();
   drawCharts();
 }
@@ -281,7 +296,7 @@ function start() {
   overview = readFirstOverview();
   drawCharts();
   // One listener on <main>, because each poll replaces the rows and their buttons.
-  document.getElementById('overview')?.addEventListener('click', (event) => {
+  document.getElementById('page')?.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest('button[data-run-job]') : null;
     const name = button?.getAttribute('data-run-job');
     if (name) void runJob(name);
