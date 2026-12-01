@@ -147,6 +147,9 @@ a {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
@@ -603,6 +606,9 @@ a.brand {
    scrolls sideways inside its panel and the first column stays in place. */
 
 .table-wrap {
+  /* The containing block of the hidden text in the table, so it scrolls with the table and never
+     widens the page. */
+  position: relative;
   margin: 0 -1rem -1rem;
   overflow-x: auto;
   border-radius: 0 0 8px 8px;
@@ -712,6 +718,34 @@ a.brand {
   white-space: nowrap;
 }
 
+/* The Accounts table has 11 columns, so it fits the 1280px column at a 1440px window: the inner
+   cell sides use spacing xs, the names of the sortable headers wrap at a space ("KV" over
+   "deletes"), and an old Data until time wraps after its date. */
+.accounts-table th,
+.accounts-table td {
+  padding-left: 0.35rem;
+  padding-right: 0.35rem;
+}
+
+.accounts-table th:first-child,
+.accounts-table td:first-child {
+  padding-left: 1rem;
+}
+
+.accounts-table th:last-child,
+.accounts-table td:last-child {
+  padding-right: 1rem;
+}
+
+.accounts-table th {
+  vertical-align: bottom;
+}
+
+.accounts-table .sort-button {
+  white-space: normal;
+  text-align: left;
+}
+
 /* A line under a table that sits flush with the bottom of its panel: 0.75rem past the panel padding. */
 .table-wrap + .table-note {
   margin-top: 1.75rem;
@@ -746,7 +780,7 @@ a.brand {
 /* Meters: a native <progress>, 8px high, the track behind and the fill in the state color. */
 
 .meter-cell {
-  min-width: 5.5rem;
+  min-width: 4rem;
 }
 
 .meter-value {

@@ -3,6 +3,7 @@
 // and the shared shell of each page type; other tests check the service status item of the header,
 // the CSP rules (no inline script code, no style attribute, no inline event handler) and the HTML
 // escaping of every value.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALERT_COUNT, overviewSchema, type Overview } from '../../src/core/overview.js';
 import type { ZoneView } from '../../src/modules/security/core/overview.js';
@@ -299,7 +300,7 @@ describe('overview page', () => {
     const row = cells(accountRow(html, 'example-studio'));
     expect(row[column(html, 'Plan')]).toBe('<td>Paid</td>');
     expect(row[column(html, 'Resets in')]).toBe('<td class="nowrap">6h 5m</td>');
-    expect(row[column(html, 'Data until')]).toBe('<td class="nowrap">17:38 UTC</td>');
+    expect(row[column(html, 'Data until')]).toBe('<td><span class="nowrap">17:38 UTC</span></td>');
   });
 
   it('links each account to its page with the account ID encoded', () => {
@@ -538,6 +539,24 @@ describe('service page', () => {
   });
 });
 
+describe('page layout CSS', () => {
+  const css = readFileSync(new URL('../../src/web/style.css', import.meta.url), 'utf8');
+  /** The declarations of the first rule whose selector list is exactly `selector`. */
+  const rule = (selector: string) => new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+
+  it('keeps hidden text inside the table wrapper, so a wide table never widens the page', () => {
+    expect(rule('.table-wrap')).toMatch(/position: relative;/);
+    expect(rule('.table-wrap')).toMatch(/overflow-x: auto;/);
+    expect(rule('.visually-hidden')).toMatch(/margin: -1px;/);
+  });
+
+  it('narrows the Accounts table: xs inner cell padding and header names that wrap', () => {
+    expect(rule('.accounts-table th,\n.accounts-table td')).toMatch(/padding-left: 0\.35rem;[\s\S]*padding-right: 0\.35rem;/);
+    expect(rule('.accounts-table .sort-button')).toMatch(/white-space: normal;/);
+    expect(rule('.meter-cell')).toMatch(/min-width: 4rem;/);
+  });
+});
+
 describe('page shell', () => {
   it('puts the page type on <main> and one header on every page type', () => {
     for (const view of VIEWS) {
@@ -603,8 +622,9 @@ describe('page render', () => {
   it('shows every time in UTC', () => {
     const html = renderPage(TEMPLATE, FULL);
     expect(html).toContain('Updated 14:32 UTC');
-    expect(html).toContain('<td class="nowrap">14:30 UTC</td>');
-    expect(html).toContain('<td class="nowrap">2026-11-30 09:00 UTC</td>');
+    expect(html).toContain('<td><span class="nowrap">14:30 UTC</span></td>');
+    // An old Data until time may wrap after its date, so the Accounts table stays narrow.
+    expect(html).toContain('<td><span class="nowrap">2026-11-30</span> <span class="nowrap">09:00 UTC</span></td>');
     expect(html).toContain('<td class="nowrap">9h 28m</td>');
   });
 

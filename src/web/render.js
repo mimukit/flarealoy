@@ -181,6 +181,14 @@ function dataUntil(account) {
   return account.metrics.reduce((newest, metric) => (metric.dataUntil !== null && (newest === null || metric.dataUntil > newest) ? metric.dataUntil : newest), null);
 }
 
+/** A time of formatTime whose date and time may go on two lines: "2026-11-30" over "09:00 UTC". */
+function wrappingTime(iso, today) {
+  return formatTime(iso, today)
+    .split(/ (?=\d\d:)/)
+    .map((part) => `<span class="nowrap">${escapeHtml(part)}</span>`)
+    .join(' ');
+}
+
 function accountRow(overview, account, index) {
   const zones = zonesOf(overview, account);
   const state = accountRowState(account, zones);
@@ -194,7 +202,7 @@ function accountRow(overview, account, index) {
 ${OVERVIEW_METRICS.map((column) => metricCell(account, column)).join('\n')}
 ${securityCell(zones)}
 <td class="nowrap">${formatDuration(resetsInSeconds(overview))}</td>
-<td class="nowrap">${until === null ? '<span class="muted">—</span>' : escapeHtml(formatTime(until, overview.generatedAt))}</td>
+<td>${until === null ? '<span class="muted">—</span>' : wrappingTime(until, overview.generatedAt)}</td>
 </tr>`;
 }
 
