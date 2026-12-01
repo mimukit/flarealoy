@@ -101,12 +101,12 @@ describe('flarealoy account', () => {
   });
 
   it('set --limit refuses an unknown metric or a bad value with exit 2, before the database opens', async () => {
-    expect(await cli('account', 'set', A, '--limit', 'nope=1')).toEqual({ code: 2, out: '', err: 'unknown metric: nope; the metrics are hyperdrive.queries' });
+    expect(await cli('account', 'set', A, '--limit', 'nope=1')).toEqual({ code: 2, out: '', err: 'unknown metric: nope; the metrics are hyperdrive.queries, workers.requests, kv.reads, kv.writes, kv.deletes, kv.lists' });
     expect(await cli('account', 'set', A, '--limit', 'hyperdrive.queries=0')).toEqual({ code: 2, out: '', err: 'the limit of hyperdrive.queries is a positive integer or default, got: 0' });
     expect(await cli('account', 'set', A, '--limit', 'hyperdrive.queries')).toEqual({ code: 2, out: '', err: '--limit takes <metric>=<n|default>, got: hyperdrive.queries' });
     await cli('init');
     await cli('account', 'add', A, '--label', 'Main', '--plan', 'free');
-    expect(await cli('account', 'set', A, '--limit', 'nope=1')).toEqual({ code: 2, out: '', err: 'unknown metric: nope; the metrics are hyperdrive.queries' });
+    expect(await cli('account', 'set', A, '--limit', 'nope=1')).toEqual({ code: 2, out: '', err: 'unknown metric: nope; the metrics are hyperdrive.queries, workers.requests, kv.reads, kv.writes, kv.deletes, kv.lists' });
     expect(await cli('account', 'list', '--limit', 'hyperdrive.queries=1')).toEqual({ code: 2, out: '', err: 'account list takes no options' });
     expect((await cli('account', 'add', B, '--label', 'x', '--plan', 'free', '--limit', 'hyperdrive.queries=1')).code).toBe(2);
     expect((await cli('account', 'list')).out).toBe(`${A}  free  CLOUDFLARE_API_TOKEN  Main`);

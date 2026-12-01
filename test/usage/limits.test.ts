@@ -1,4 +1,4 @@
-// Phase 1 (#24): the usage limits table, the account limit overrides, and `--limit` specs.
+// Phase 1 and 5 (#24): the usage limits table, the account limit overrides, and `--limit` specs.
 import { describe, expect, it } from 'vitest';
 import { AccountError } from '../../src/core/accounts.js';
 import { applyLimitSpecs, limitsFor, METRIC_IDS, METRICS, parseOverrides } from '../../src/modules/usage/core/limits.js';
@@ -20,6 +20,37 @@ describe('the limits table', () => {
     expect(METRIC_IDS).toEqual(METRICS.map((m) => m.id));
     expect(METRIC_IDS).toContain('hyperdrive.queries');
   });
+
+  it('has the Workers and KV rows with their source pages and check date', () => {
+    const kv = (action: 'read' | 'write' | 'delete' | 'list', label: string, freeLimit: number, source: string) => ({
+      id: `kv.${action}s`,
+      label,
+      dataset: 'kvOperationsAdaptiveGroups',
+      field: 'sum.requests',
+      actionType: action,
+      freeLimit,
+      period: 'day',
+      source,
+      checked: '2026-12-01',
+    });
+    expect(METRICS.slice(1)).toEqual([
+      {
+        id: 'workers.requests',
+        label: 'Workers requests',
+        dataset: 'workersInvocationsAdaptive',
+        field: 'sum.requests',
+        freeLimit: 100000,
+        period: 'day',
+        source: 'https://developers.cloudflare.com/workers/platform/limits/',
+        checked: '2026-12-01',
+      },
+      kv('read', 'KV reads', 100000, 'https://developers.cloudflare.com/kv/platform/limits/'),
+      kv('write', 'KV writes', 1000, 'https://developers.cloudflare.com/kv/platform/limits/'),
+      kv('delete', 'KV deletes', 1000, 'https://developers.cloudflare.com/kv/platform/pricing/'),
+      kv('list', 'KV lists', 1000, 'https://developers.cloudflare.com/kv/platform/pricing/'),
+    ]);
+    expect(METRIC_IDS).toEqual(['hyperdrive.queries', 'workers.requests', 'kv.reads', 'kv.writes', 'kv.deletes', 'kv.lists']);
+  });
 });
 
 describe('limitsFor', () => {
@@ -27,6 +58,17 @@ describe('limitsFor', () => {
     const limits = limitsFor({ plan: 'free', limits: null });
     expect(limits).toHaveLength(METRICS.length);
     expect(limits.find((l) => l.metric.id === 'hyperdrive.queries')).toEqual({ metric: HYPERDRIVE, limit: 100000, overridden: false });
+  });
+
+  it('gives a free account the six metrics at their Free plan limits', () => {
+    expect(limitsFor({ plan: 'free', limits: null }).map((l) => [l.metric.id, l.limit, l.overridden])).toEqual([
+      ['hyperdrive.queries', 100000, false],
+      ['workers.requests', 100000, false],
+      ['kv.reads', 100000, false],
+      ['kv.writes', 1000, false],
+      ['kv.deletes', 1000, false],
+      ['kv.lists', 1000, false],
+    ]);
   });
 
   it('applies an override to a free account', () => {
@@ -77,9 +119,18 @@ describe('applyLimitSpecs', () => {
     expect(applyLimitSpecs(null, ['hyperdrive.queries=5', 'hyperdrive.queries=6'])).toBe('{"hyperdrive.queries":6}');
   });
 
+  it('accepts the Workers and KV ids, and writes them in table order', () => {
+    expect(applyLimitSpecs(null, ['kv.lists=5000', 'workers.requests=200000', 'kv.reads=1', 'kv.writes=2', 'kv.deletes=3'])).toBe(
+      '{"workers.requests":200000,"kv.reads":1,"kv.writes":2,"kv.deletes":3,"kv.lists":5000}',
+    );
+    expect(applyLimitSpecs('{"kv.writes":2,"hyperdrive.queries":7}', ['kv.writes=default'])).toBe('{"hyperdrive.queries":7}');
+  });
+
   it('stops on an unknown metric id', () => {
     expect(() => applyLimitSpecs(null, ['nope=1'])).toThrow(AccountError);
-    expect(() => applyLimitSpecs(null, ['nope=1'])).toThrow(/unknown metric: nope/);
+    expect(() => applyLimitSpecs(null, ['nope=1'])).toThrow(
+      'unknown metric: nope; the metrics are hyperdrive.queries, workers.requests, kv.reads, kv.writes, kv.deletes, kv.lists',
+    );
   });
 
   it('stops on a value that is not a positive integer or default', () => {

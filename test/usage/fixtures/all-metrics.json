@@ -1,0 +1,35 @@
+{
+  "data": {
+    "viewer": {
+      "accounts": [
+        {
+          "hyperdrive_queries_day": [{ "count": 91204 }],
+          "hyperdrive_queries_min": [
+            { "count": 120, "dimensions": { "datetimeMinute": "2026-12-01T10:54:00Z" } },
+            { "count": 80, "dimensions": { "datetimeMinute": "2026-12-01T09:55:00Z" } }
+          ],
+          "workers_requests_day": [{ "sum": { "requests": 62000 } }],
+          "workers_requests_min": [
+            { "sum": { "requests": 300 }, "dimensions": { "datetimeMinute": "2026-12-01T10:55:00Z" } },
+            { "sum": { "requests": 200 }, "dimensions": { "datetimeMinute": "2026-12-01T09:56:00Z" } },
+            { "sum": { "requests": 999 }, "dimensions": { "datetimeMinute": "2026-12-01T09:55:00Z" } }
+          ],
+          "kv_reads_day": [{ "sum": { "requests": 45000 } }],
+          "kv_reads_min": [
+            { "sum": { "requests": 40 }, "dimensions": { "datetimeMinute": "2026-12-01T10:50:00Z" } },
+            { "sum": { "requests": 60 }, "dimensions": { "datetimeMinute": "2026-12-01T10:10:00Z" } }
+          ],
+          "kv_writes_day": [{ "sum": { "requests": 812 } }],
+          "kv_writes_min": [
+            { "sum": { "requests": 3 }, "dimensions": { "datetimeMinute": "2026-12-01T10:30:00Z" } }
+          ],
+          "kv_deletes_day": [{ "sum": { "requests": 20 } }],
+          "kv_deletes_min": [],
+          "kv_lists_day": [],
+          "kv_lists_min": []
+        }
+      ]
+    }
+  },
+  "errors": null
+}

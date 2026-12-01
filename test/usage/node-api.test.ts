@@ -27,7 +27,10 @@ describe('fetchUsageApi', () => {
   it('posts the query with the bearer token and the account-based rate limit header', async () => {
     const fake = answer(fixture('normal.json'));
     const reading = await fetchUsageApi(fake.fetch).read(REQUEST);
-    expect(reading.metrics).toEqual([{ metric: 'hyperdrive.queries', used: 91204, last60: 300 }]);
+    expect(reading.metrics).toEqual([
+      { metric: 'hyperdrive.queries', used: 91204, last60: 300 },
+      ...['workers.requests', 'kv.reads', 'kv.writes', 'kv.deletes', 'kv.lists'].map((metric) => ({ metric, used: 0, last60: 0 })),
+    ]);
     expect(reading.dataUntil).toBe('2026-12-01T10:54:00Z');
     expect(fake.calls).toHaveLength(1);
     const call = fake.calls[0]!;

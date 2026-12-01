@@ -28,7 +28,10 @@ interface FakeUsage {
   last60?: number;
 }
 
-/** A fake UsageApi: it records each request and answers from `usage`, or throws `fail`. */
+/**
+ * A fake UsageApi: it records each request and answers `usage` for METRIC and 0 for the other
+ * metrics, or throws `fail`.
+ */
 class FakeUsageApi implements UsageApi {
   requests: UsageRequest[] = [];
   usage: (request: UsageRequest) => FakeUsage = () => ({ used: 0 });
@@ -39,7 +42,7 @@ class FakeUsageApi implements UsageApi {
     const error = this.fail.get(request.accountId);
     if (error !== undefined) throw error;
     const { used, last60 = 0 } = this.usage(request);
-    return { accountId: request.accountId, day: request.day, dataUntil: request.until.toISOString(), metrics: request.metrics.map((m) => ({ metric: m.id, used, last60 })) };
+    return { accountId: request.accountId, day: request.day, dataUntil: request.until.toISOString(), metrics: request.metrics.map((m) => (m.id === METRIC ? { metric: m.id, used, last60 } : { metric: m.id, used: 0, last60: 0 })) };
   }
 }
 
@@ -86,7 +89,9 @@ interface SampleRow {
   limit_value: number;
 }
 
-const samples = () => db.prepare('SELECT account_id, day, sampled_at, data_until, used, limit_value FROM usage_samples ORDER BY id').all() as unknown as SampleRow[];
+/** The samples of METRIC; the other metrics of a free account have their own test. */
+const samples = () =>
+  db.prepare('SELECT account_id, day, sampled_at, data_until, used, limit_value FROM usage_samples WHERE metric = ? ORDER BY id').all(METRIC) as unknown as SampleRow[];
 const titles = () => notifier.sent.map((m) => `${m.severity} ${m.title}`);
 const keys = (prefix: string) => sqliteAlertLog(db).keys(prefix);
 
@@ -243,6 +248,22 @@ describe('the usage.check job reads and samples', () => {
     expect(samples()).toEqual([{ account_id: A, day: '2026-11-24', sampled_at: '2026-11-24T08:00:00.000Z', data_until: '2026-11-24T08:00:00.000Z', used: 1_234, limit_value: 200_000 }]);
     expect(api.requests).toHaveLength(1);
     expect(api.requests[0]).toMatchObject({ accountId: A, token: 'test-token', day: '2026-11-24', until: now });
+  });
+
+  it('reads the six metrics of a free account in one request and writes one sample for each', async () => {
+    addAccount(A, 'Main');
+    await runJob();
+    expect(api.requests).toHaveLength(1);
+    expect(api.requests[0]?.metrics.map((m) => m.id)).toEqual(['hyperdrive.queries', 'workers.requests', 'kv.reads', 'kv.writes', 'kv.deletes', 'kv.lists']);
+    const rows = db.prepare('SELECT metric, limit_value FROM usage_samples ORDER BY id').all() as unknown as { metric: string; limit_value: number }[];
+    expect(rows.map((r) => [r.metric, r.limit_value])).toEqual([
+      ['hyperdrive.queries', 100_000],
+      ['workers.requests', 100_000],
+      ['kv.reads', 100_000],
+      ['kv.writes', 1_000],
+      ['kv.deletes', 1_000],
+      ['kv.lists', 1_000],
+    ]);
   });
 
   it('reads nothing for a paid account without overrides, and the overridden metrics of a paid one', async () => {

@@ -49,17 +49,48 @@ async function setup(...accounts: string[][]) {
 }
 
 const HEADER = 'ACCOUNT       METRIC              USED    LIMIT    PERCENT  PROJECTED  RESETS IN';
-const MAIN = 'Main          Hyperdrive queries  91,204  100,000  91%      95,134     13h 6m';
-const SIDE = 'Side project  Hyperdrive queries  0       100,000  0%       0          13h 2m';
+// normal.json has Hyperdrive queries only; empty-day.json has no usage. Each free account prints six rows.
+const MAIN = [
+  'Main          Hyperdrive queries  91,204  100,000  91%      95,134     13h 6m',
+  'Main          Workers requests    0       100,000  0%       0          13h 6m',
+  'Main          KV reads            0       100,000  0%       0          13h 6m',
+  'Main          KV writes           0       1,000    0%       0          13h 6m',
+  'Main          KV deletes          0       1,000    0%       0          13h 6m',
+  'Main          KV lists            0       1,000    0%       0          13h 6m',
+];
+const SIDE = [
+  'Side project  Hyperdrive queries  0       100,000  0%       0          13h 2m',
+  'Side project  Workers requests    0       100,000  0%       0          13h 2m',
+  'Side project  KV reads            0       100,000  0%       0          13h 2m',
+  'Side project  KV writes           0       1,000    0%       0          13h 2m',
+  'Side project  KV deletes          0       1,000    0%       0          13h 2m',
+  'Side project  KV lists            0       1,000    0%       0          13h 2m',
+];
 // The widths follow the printed rows, so a table of one account has its own widths.
-const SIDE_ONLY = ['ACCOUNT       METRIC              USED  LIMIT    PERCENT  PROJECTED  RESETS IN', 'Side project  Hyperdrive queries  0     100,000  0%       0          13h 2m'];
-const MAIN_ONLY = ['ACCOUNT  METRIC              USED    LIMIT    PERCENT  PROJECTED  RESETS IN', 'Main     Hyperdrive queries  91,204  100,000  91%      95,134     13h 6m'];
+const SIDE_ONLY = [
+  'ACCOUNT       METRIC              USED  LIMIT    PERCENT  PROJECTED  RESETS IN',
+  'Side project  Hyperdrive queries  0     100,000  0%       0          13h 2m',
+  'Side project  Workers requests    0     100,000  0%       0          13h 2m',
+  'Side project  KV reads            0     100,000  0%       0          13h 2m',
+  'Side project  KV writes           0     1,000    0%       0          13h 2m',
+  'Side project  KV deletes          0     1,000    0%       0          13h 2m',
+  'Side project  KV lists            0     1,000    0%       0          13h 2m',
+];
+const MAIN_ONLY = [
+  'ACCOUNT  METRIC              USED    LIMIT    PERCENT  PROJECTED  RESETS IN',
+  'Main     Hyperdrive queries  91,204  100,000  91%      95,134     13h 6m',
+  'Main     Workers requests    0       100,000  0%       0          13h 6m',
+  'Main     KV reads            0       100,000  0%       0          13h 6m',
+  'Main     KV writes           0       1,000    0%       0          13h 6m',
+  'Main     KV deletes          0       1,000    0%       0          13h 6m',
+  'Main     KV lists            0       1,000    0%       0          13h 6m',
+];
 
 describe('flarealoy usage check', () => {
   it('prints one table for two accounts and exits 0', async () => {
     await setup([A, '--label', 'Main', '--plan', 'free'], [B, '--label', 'Side project', '--plan', 'free']);
     const fake = byAccount({ [A]: 'normal.json', [B]: 'empty-day.json' });
-    expect(await cli(['usage', 'check'], { usageFetch: fake.fetch })).toEqual({ code: 0, out: [HEADER, MAIN, SIDE].join('\n'), err: '' });
+    expect(await cli(['usage', 'check'], { usageFetch: fake.fetch })).toEqual({ code: 0, out: [HEADER, ...MAIN, ...SIDE].join('\n'), err: '' });
     expect(fake.accounts).toEqual([A, B]);
   });
 
@@ -73,7 +104,7 @@ describe('flarealoy usage check', () => {
   it('gives a paid account without overrides one row and no read', async () => {
     await setup([A, '--label', 'Main', '--plan', 'free'], [B, '--label', 'Side project', '--plan', 'paid']);
     const fake = byAccount({ [A]: 'normal.json' });
-    expect(await cli(['usage', 'check'], { usageFetch: fake.fetch })).toEqual({ code: 0, out: [HEADER, MAIN, 'Side project  paid plan, no limits'].join('\n'), err: '' });
+    expect(await cli(['usage', 'check'], { usageFetch: fake.fetch })).toEqual({ code: 0, out: [HEADER, ...MAIN, 'Side project  paid plan, no limits'].join('\n'), err: '' });
     expect(fake.accounts).toEqual([A]);
   });
 

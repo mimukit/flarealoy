@@ -50,7 +50,8 @@ const curveApi: UsageApi = {
       accountId: request.accountId,
       day: request.day,
       dataUntil: new Date(newest).toISOString(),
-      metrics: request.metrics.map((m) => ({ metric: m.id, used, last60: used - total(newest - HOUR) })),
+      // The other metrics stay at 0, so every alert of the replay is a Hyperdrive alert.
+      metrics: request.metrics.map((m) => (m.id === 'hyperdrive.queries' ? { metric: m.id, used, last60: used - total(newest - HOUR) } : { metric: m.id, used: 0, last60: 0 })),
     };
   },
 };

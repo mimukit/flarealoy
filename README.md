@@ -3,7 +3,7 @@
 Flarealoy manages and monitors Cloudflare accounts. It has one command, `flarealoy`, with modules:
 
 - The `security` module keeps a set of Cloudflare zones on one security baseline. You write the rules once in a baseline. Flarealoy applies them to each zone, checks every zone for drift on a schedule, sends an alert when a zone drifts, and shows the state of all zones on one screen. Every edit to the baseline or a zone inventory is a revision you can list, diff and roll back.
-- The `usage` module alerts before an account reaches a Cloudflare plan limit. It reads the daily usage of each account (Hyperdrive queries first) and compares it with the Free plan limit, or with a limit you set for the account. `flarealoy usage check` prints the usage now.
+- The `usage` module alerts before an account reaches a Cloudflare plan limit. It reads the daily usage of each account (Hyperdrive queries, Workers requests, and KV reads, writes, deletes and lists) and compares it with the Free plan limit, or with a limit you set for the account. See [Usage metrics](#usage-metrics) for the limits. `flarealoy usage check` prints the usage now.
 
 The security module targets the Cloudflare Free plan: 5 custom rules, 1 rate limiting rule with a 10 second period, and no `matches` operator.
 
@@ -151,6 +151,19 @@ Every command prints its usage with `--help`, for example `flarealoy security --
 `apply` keeps every rule that has no `flarewall_` ref, after the Flarealoy rules. It replaces the rules the old `cf-security-setup.sh` script wrote and keeps their rule `id`. Before any write it checks the Free plan limits (5 custom rules, 1 rate limiting rule, 10 redirect rules) on the total of Flarealoy and other rules, and skips a zone that would go over. A failure in one zone is reported, and the run continues with the next zone.
 
 Each backup is one row in the database: the zone's ruleset phases, `always_use_https`, `browser_check`, and Bot Fight Mode as JSON. Flarealoy prints the backup id. Every backup stays; there is no prune.
+
+## Usage metrics
+
+The `usage` module reads these metrics in one GraphQL request for each account. Every limit is a daily Free plan limit that resets at 00:00 UTC. The limits were checked against the Cloudflare docs on 2026-12-01. Use the metric ID in `flarealoy account set --limit`.
+
+| Metric ID | Metric | Free plan limit per day | Source |
+|-----------|--------|-------------------------|--------|
+| `hyperdrive.queries` | Hyperdrive queries | 100,000 | [Hyperdrive limits](https://developers.cloudflare.com/hyperdrive/platform/limits/) |
+| `workers.requests` | Workers requests | 100,000 | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| `kv.reads` | KV reads | 100,000 | [KV limits](https://developers.cloudflare.com/kv/platform/limits/) |
+| `kv.writes` | KV writes | 1,000 | [KV limits](https://developers.cloudflare.com/kv/platform/limits/) |
+| `kv.deletes` | KV deletes | 1,000 | [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
+| `kv.lists` | KV lists | 1,000 | [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
 
 ## Exit codes
 

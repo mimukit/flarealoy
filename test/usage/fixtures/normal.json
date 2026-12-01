@@ -10,7 +10,17 @@
             { "count": 80, "dimensions": { "datetimeMinute": "2026-12-01T09:55:00Z" } },
             { "count": 70, "dimensions": { "datetimeMinute": "2026-12-01T09:54:00Z" } },
             { "count": 60, "dimensions": { "datetimeMinute": "2026-12-01T09:00:00Z" } }
-          ]
+          ],
+          "workers_requests_day": [],
+          "workers_requests_min": [],
+          "kv_reads_day": [],
+          "kv_reads_min": [],
+          "kv_writes_day": [],
+          "kv_writes_min": [],
+          "kv_deletes_day": [],
+          "kv_deletes_min": [],
+          "kv_lists_day": [],
+          "kv_lists_min": []
         }
       ]
     }
