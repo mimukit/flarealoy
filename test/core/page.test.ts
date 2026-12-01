@@ -338,10 +338,13 @@ describe('overview page', () => {
     expect(accountRowState({ ...account, metrics: [{ ...old, stale: false }] }, [zone('example.com', 'acc-0001', 'in sync')])).toBe('over');
   });
 
-  it('shows the count of zones with no verdict yet instead of "all in sync"', () => {
-    const overview = { ...THREE, security: { zones: [zone('example.com', 'acc-0001', 'never checked'), zone('example.org', 'acc-0001', 'in sync')] } };
-    const out = renderOverviewPage(overview);
-    expect(cells(accountRow(out, 'example-shop'))[column(out, 'Security')]).toContain('2 zones<span class="muted">1 never checked</span>');
+  it('shows "all in sync" and then the count of zones with no verdict yet when no zone needs action', () => {
+    const zones = [zone('example.com', 'acc-0001', 'never checked'), zone('example.org', 'acc-0001', 'in sync'), zone('a.example.com', 'acc-0001', 'never checked'), zone('b.example.com', 'acc-0001', 'not managed'), zone('example.net', 'acc-0003', 'not managed')];
+    const out = renderOverviewPage({ ...THREE, security: { zones } });
+    expect(cells(accountRow(out, 'example-shop'))[column(out, 'Security')]).toContain('4 zones<span class="muted">all in sync · 2 not checked · 1 not managed</span>');
+    expect(cells(accountRow(out, 'example-studio'))[column(out, 'Security')]).toContain('1 zone<span class="muted">all in sync · 1 not managed</span>');
+    const drift = renderOverviewPage({ ...THREE, security: { zones: [...zones, zone('c.example.com', 'acc-0001', 'drift')] } });
+    expect(cells(accountRow(drift, 'example-shop'))[column(drift, 'Security')]).toBe('<td data-sort="1"><span class="security">5 zones<span class="badge tone-warn">1 drift</span></span></td>');
     expect(cells(accountRow(out, 'example-labs'))[column(out, 'Security')]).toContain('<span class="muted">no zones</span>');
   });
 });

@@ -149,9 +149,10 @@ function securityCell(zones) {
   const badges = ACTION_STATES.filter(([state]) => count(state) > 0).map(([state, tone]) => badge(tone, `${count(state)} ${state}`));
   let rest = '';
   if (badges.length === 0) {
-    // No zone needs action: "all in sync", or the count of zones with no verdict yet.
-    const unknown = ['never checked', 'not managed'].filter((state) => count(state) > 0).map((state) => `${count(state)} ${state}`);
-    rest = `<span class="muted">${unknown.length === 0 ? 'all in sync' : escapeHtml(unknown.join(' · '))}</span>`;
+    // No zone needs action: "all in sync", then the count of the zones with no verdict yet, so the
+    // cell never hides them.
+    const unknown = [['never checked', 'not checked'], ['not managed', 'not managed']].filter(([state]) => count(state) > 0).map(([state, text]) => `${count(state)} ${text}`);
+    rest = `<span class="muted">${escapeHtml(['all in sync', ...unknown].join(' · '))}</span>`;
   }
   // Sort key: errors first, then drift and legacy zones.
   const key = count('error') * 1000 + count('drift') + count('legacy');
