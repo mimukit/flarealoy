@@ -8,7 +8,7 @@ The current plan is `docs/plans/0004-plan-flarealoy-migration-2026-11-25.md`. It
 
 ## Stack
 
-- TypeScript on Node 22.13 or later (for `node:sqlite`), published to npm as `flarealoy`. The old `flarewall` npm name is a deprecated placeholder in `npm/flarewall-placeholder/`.
+- TypeScript on Node 22.13 or later (for `node:sqlite`), published to npm as `flarealoy`. The old `flarewall` name was never published to npm, and the repo publishes nothing under it; the README tells old users to install `flarealoy`.
 - The official `cloudflare` SDK, pinned to an exact 7.x version. Security Events use one raw `fetch` to the GraphQL endpoint.
 - Zod 4 for the baseline and inventory schemas.
 - Vitest for tests, with snapshot tests for the `render` step.

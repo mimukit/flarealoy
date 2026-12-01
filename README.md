@@ -9,7 +9,8 @@ The security module targets the Cloudflare Free plan: 5 custom rules, 1 rate lim
 
 Flarealoy keeps all its data (the accounts, the baseline, each zone's inventory, the backups, the drift runs and the sent alerts) in one SQLite file. In normal use that file is on your server, in the Docker volume of the `flarealoy run` service, and you run every command in that container over SSH.
 
-Flarealoy was called flarewall before 2026-11-25. See [Move your flarewall data](#move-your-flarewall-data).
+> [!WARNING]
+> Flarealoy was called flarewall before 2026-11-25. The `mimukit/flarewall` GitHub URL now opens this repo. No `flarewall` package was ever published to npm, and this project publishes none: install `flarealoy`, and do not install a package named `flarewall`. To bring your old data, see [Move your flarewall data](#move-your-flarewall-data).
 
 ## Install
 
