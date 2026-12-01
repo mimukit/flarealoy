@@ -311,7 +311,7 @@ The data is dense and numeric, so the design uses neutral surfaces, one accent c
 The palette has three groups.
 
 - Neutrals: `background`, `surface`, `surface-raised`, `border`, `on-surface` and `muted`. They carry almost all of the page.
-- Accent: `primary` marks the primary button, the active tab text and the chart line of the 90-day history. Do not use it for state.
+- Accent: `primary` marks the primary button and the chart line of the 90-day history. The active tab uses `on-surface` text on a `surface` block, as the `tab-active` token says. Do not use it for state.
 - State: `ok` (green), `warn` (yellow), `error` (red), `none` (grey, no verdict) and `old` (grey, data older than 30 minutes). Each state has a strong color for dots, meters and chart lines, a `-bg` and a `-text` color for badges.
 
 The state rules come from plan 0006 and do not change:
