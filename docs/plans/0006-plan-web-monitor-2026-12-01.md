@@ -39,7 +39,7 @@ Flarealoy shows its data only through the CLI over SSH. The owner wants one web 
 | Empty sections | An empty section shows one line of text, for example "No usage data yet: usage.check has not run". Grill Q9 default. |
 | Old data | Each usage card shows "data until HH:MM UTC" and turns grey when its data is older than 30 minutes (two job intervals), so a stopped job is visible. Each zone row shows the time of its last check. Grill Q10 default. |
 | UI house rules | No `DESIGN.md` exists in the repo. New rules for this page: one column on a phone, a grid of account cards on a wide screen; the state colors are green (under 70% or in sync), yellow (70% to under 100%, drift or legacy) and red (100% or more, error); every color has a text label too, so the state is clear without color; external links open in a new tab. These rules can move into a `DESIGN.md` later. |
-| Visual reference | None yet. Phase 1 makes mockup images, and the owner picks one before the build. Owner confirmed the attended pick, grill Q15, 2026-12-01. |
+| Visual reference | Variant A, `/home/dev/mockups/flarealoy-web-monitor/variant-a.png` on the dev box, outside the repo: the usage cards in a grid on top, then the security zones and the service panel in two columns. The owner picked it on 2026-12-01 from 3 variants. Old data cards are grey, even where a mockup shows a green accent. |
 | Tests | Vitest, as today. The view model functions get unit tests on an in-memory database with fixture rows. The first HTML render gets a snapshot test, as the security `render` step does. The server gets tests with `node:http` on port 0: the PIN screen, a wrong PIN, the lockout, a correct PIN and its cookie, `Secure` only on HTTPS, 401 on `/api/overview` without a session, 405 on `PUT`, and the security headers. |
 | Browser check | No browser test in CI. In Phase 5 the build agent runs the headless Chromium on the dev box (with `verifykit`) against a local `flarealoy run` on a fixture database. It takes screenshots outside the repo, in a narrow and a wide window and in both themes. Owner pick, grill Q14, 2026-12-01. |
 | Test environment | Every test, build and Docker command of the build runs under `env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_WRITE_TOKEN`, and no command prints the environment, as in plan 0005. |
@@ -60,7 +60,7 @@ It reuses:
 
 Rejected: a separate web container. It needs a second process on the same SQLite file and a second Dokploy service, for no gain. Rejected: a React single page app with a bundler. It adds a build step and a dependency tree for one read-only page. Rejected: a public Dokploy domain with the PIN only. The page shows client account names and zone names. Rejected: `tailscale serve` for HTTPS. It adds a command on the host, and the owner already opens the Dokploy panel by tailnet IP and port.
 
-### Phase 1: pick the look (#25)
+### Phase 1: pick the look (#25) (built 2026-12-01)
 
 Attended: the owner picks one mockup image.
 
@@ -69,7 +69,7 @@ Attended: the owner picks one mockup image.
 
 Done when: the "Visual reference" row names the picked image, its path outside the repo, and the date of the owner's pick.
 
-### Phase 2: the web server and the PIN (#25)
+### Phase 2: the web server and the PIN (#25) (built 2026-12-01)
 
 - Add `src/node/web.ts`: the server, the routes, the PIN check, the wrong PIN limit, the sessions, the cookie rules, the security headers and the 405 rule.
 - Start it from `runService` when `FLAREALOY_WEB_PIN` is set, and stop it on the stop signal. A web error or a port that cannot open is logged and does not stop the jobs. Add `FLAREALOY_WEB_PIN` and `FLAREALOY_WEB_PORT` to the top-level help.
@@ -77,14 +77,14 @@ Done when: the "Visual reference" row names the picked image, its path outside t
 
 Done when: `pnpm test` passes with the server tests listed in the Tests row; `flarealoy run` with no `FLAREALOY_WEB_PIN` logs that the web page is off and runs the jobs as before; a PIN of 5 characters exits 2; a test with the port already in use shows one log line and a job run that still happens.
 
-### Phase 3: the overview data (#25)
+### Phase 3: the overview data (#25) (built 2026-12-01)
 
 - Add the three view model functions and their SQL, and `GET /api/overview`.
 - Keep the security section for zones even when the usage module has no accounts, and the usage section when no zone exists.
 
 Done when: `pnpm test` passes with view model tests for an empty database, one account under 70%, one account over 100%, a paid account without overrides (not shown as at risk), data older than 30 minutes (marked old), zones in each security state, and a failed last job run; `GET /api/overview` with a session returns JSON that matches the zod schema of the overview; `pnpm test test/core/purity.test.ts` passes.
 
-### Phase 4: the page (#25)
+### Phase 4: the page (#25) (built 2026-12-01)
 
 - Add `src/web/index.html`, `src/web/style.css` and `src/web/app.js` from the picked mockup, with the dark and light themes, the toggle and the UTC times.
 - Render the first HTML on the server from the view model. The browser script asks for `/api/overview` every 60 seconds and draws the uPlot charts.
@@ -92,7 +92,7 @@ Done when: `pnpm test` passes with view model tests for an empty database, one a
 
 Done when: the snapshot test of the first HTML passes; `pnpm build` puts `index.html`, `style.css`, `app.js` and the uPlot files in `dist/web/`; `npm pack --dry-run` lists them.
 
-### Phase 5: Docker, access and the browser check (#25)
+### Phase 5: Docker, access and the browser check (#25) (built 2026-12-01)
 
 - Publish the web port in `docker-compose.yml` as `${FLAREALOY_WEB_BIND:-127.0.0.1}:${FLAREALOY_WEB_HOST_PORT:-8080}:8080`, with `FLAREALOY_WEB_PIN` and `FLAREALOY_WEB_PORT` in the environment list.
 - Add a README section: set `FLAREALOY_WEB_PIN` and `FLAREALOY_WEB_BIND` (the host's tailnet IP) in Dokploy, make Docker start after `tailscaled`, then open `http://<tailnet IP>:8080` from a tailnet device. Say that a bind on all addresses makes the page public.
