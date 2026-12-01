@@ -1,0 +1,13 @@
+{
+  "data": {
+    "viewer": {
+      "accounts": [
+        {
+          "hyperdrive_queries_day": [],
+          "hyperdrive_queries_min": []
+        }
+      ]
+    }
+  },
+  "errors": null
+}

@@ -1,0 +1,22 @@
+{
+  "data": {
+    "viewer": {
+      "accounts": [
+        {
+          "hyperdrive_queries_day": [{ "count": 5000 }],
+          "hyperdrive_queries_min": [
+            { "count": 10, "dimensions": { "datetimeMinute": "2026-12-01T10:40:00Z" } },
+            { "count": 7, "dimensions": { "datetimeMinute": "2026-12-01T09:40:00Z" } }
+          ],
+          "kv_reads_day": [{ "sum": { "requests": 4321 } }],
+          "kv_reads_min": [
+            { "sum": { "requests": 25 }, "dimensions": { "datetimeMinute": "2026-12-01T10:50:00Z" } },
+            { "sum": { "requests": 15 }, "dimensions": { "datetimeMinute": "2026-12-01T09:51:00Z" } },
+            { "sum": { "requests": 9 }, "dimensions": { "datetimeMinute": "2026-12-01T09:50:00Z" } }
+          ]
+        }
+      ]
+    }
+  },
+  "errors": null
+}

@@ -25,9 +25,12 @@ const FILES = CORE_DIRS.flatMap((dir) =>
 
 describe('core purity', () => {
   it('scans the platform core and every module core', () => {
-    expect(CORE_DIRS.map((dir) => dir.slice(SRC.length))).toEqual(expect.arrayContaining(['core', join('modules', 'security', 'core')]));
+    expect(CORE_DIRS.map((dir) => dir.slice(SRC.length))).toEqual(
+      expect.arrayContaining(['core', join('modules', 'security', 'core'), join('modules', 'usage', 'core')]),
+    );
     expect(FILES).toContain(join('core', 'store.ts'));
     expect(FILES).toContain(join('modules', 'security', 'core', 'store.ts'));
+    expect(FILES).toContain(join('modules', 'usage', 'core', 'query.ts'));
   });
 
   it.each(FILES)('%s uses no Node-only API', (file) => {
