@@ -13,7 +13,7 @@ The current plan is `docs/plans/0004-plan-flarealoy-migration-2026-11-25.md`. It
 - Zod 4 for the baseline and inventory schemas.
 - Vitest for tests, with snapshot tests for the `render` step.
 - Ink 8 for the TUI. Only the `security tui` command loads it.
-- Docker and Dokploy for the server: `Dockerfile` and `compose.example.yaml`.
+- Docker and Dokploy for the server: `Dockerfile` and `docker-compose.yml`.
 
 ## Build and test
 

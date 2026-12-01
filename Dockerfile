@@ -1,4 +1,4 @@
-# flarealoy: the `flarealoy run` service. Dokploy builds this image from the repo (compose.example.yaml).
+# flarealoy: the `flarealoy run` service. Dokploy builds this image from the repo (docker-compose.yml).
 # The owner runs every other command in the same container: docker exec -it <container> flarealoy <command>.
 
 FROM node:22-alpine AS build

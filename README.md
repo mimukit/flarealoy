@@ -24,11 +24,11 @@ A local install with a local database is for development and tests only. For rea
 
 ## Server setup
 
-The repo ships a `Dockerfile` and [`compose.example.yaml`](compose.example.yaml). The compose file has one `flarealoy` service that builds the image from this repo, runs `flarealoy run`, and keeps the database on the named volume `flarealoy-data`, mounted at `/data`. The image sets `FLAREALOY_DB=/data/flarealoy.sqlite`, runs as the non-root `node` user, and includes `vi` for `flarealoy security edit`.
+The repo ships a `Dockerfile` and [`docker-compose.yml`](docker-compose.yml). The compose file has one `flarealoy` service that builds the image from this repo, runs `flarealoy run`, and keeps the database on the named volume `flarealoy-data`, mounted at `/data`. The image sets `FLAREALOY_DB=/data/flarealoy.sqlite`, runs as the non-root `node` user, and includes `vi` for `flarealoy security edit`.
 
 To deploy with [Dokploy](https://dokploy.com):
 
-1. Create a Dokploy compose app from this repo, with `compose.example.yaml` as the compose file. Dokploy builds the image; there is no image registry.
+1. Create a Dokploy compose app from this repo, with `docker-compose.yml` as the compose file. Dokploy builds the image; there is no image registry.
 2. Set the environment values in Dokploy: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_WRITE_TOKEN`, and the ntfy variables from [Alerts](#alerts). Never write a token into the compose file.
 3. Add a Dokploy volume backup for the `flarealoy-data` volume. Flarealoy does not copy the database file itself.
 4. Deploy. The service creates `/data/flarealoy.sqlite`, runs every job on its interval and logs one line for each run. It stops cleanly on SIGTERM. Until the database holds a baseline, each `security.diff` run logs an error line; this stops after step 6 or step 8.
@@ -39,7 +39,7 @@ To deploy with [Dokploy](https://dokploy.com):
 
 The service and every `docker exec` command share the one file in the one container. A command waits up to 5 seconds for a lock, and the service writes once per job run, so lock waits are short.
 
-These variables set the job intervals. Each takes a value such as `15m`, `24h` or `1d`, or `off` to drop the job. Set them as environment values in Dokploy; `compose.example.yaml` passes them to the container. A variable that is not in the compose `environment:` block never reaches the container.
+These variables set the job intervals. Each takes a value such as `15m`, `24h` or `1d`, or `off` to drop the job. Set them as environment values in Dokploy; `docker-compose.yml` passes them to the container. A variable that is not in the compose `environment:` block never reaches the container.
 
 | Variable | Job | Default |
 |----------|-----|---------|
