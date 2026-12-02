@@ -647,7 +647,14 @@ a.brand {
 }
 
 .table th .icon {
+  flex: none;
   margin-right: 0.35rem;
+}
+
+/* A header without a sort button: the icon and the name on one centered line. */
+.th-label {
+  display: inline-flex;
+  align-items: center;
 }
 
 .table td {
@@ -710,9 +717,16 @@ a.brand {
   white-space: nowrap;
 }
 
+/* The Security cell: the zone count, and under it the badges on one line, as the value over the
+   meter in a usage cell. */
+.security-count {
+  display: block;
+  line-height: 1.2;
+}
+
 .security {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: flex;
+  margin-top: 0.3rem;
   align-items: center;
   gap: 0.35rem;
   white-space: nowrap;
@@ -720,7 +734,8 @@ a.brand {
 
 /* The Accounts table has 11 columns, so it fits the 1280px column at a 1440px window: the inner
    cell sides use spacing xs, the names of the sortable headers wrap at a space ("KV" over
-   "deletes"), and an old Data until time wraps after its date. */
+   "deletes") with the sort icon right after the name, and an old Data until time wraps after
+   its date. All header cells center on one line, so one-line and two-line names line up. */
 .accounts-table th,
 .accounts-table td {
   padding-left: 0.35rem;
@@ -737,11 +752,10 @@ a.brand {
   padding-right: 1rem;
 }
 
-.accounts-table th {
-  vertical-align: bottom;
-}
-
-.accounts-table .sort-button {
+.accounts-table .sort-button > span:first-of-type {
+  /* As wide as the longest word, so the sort icon sits next to the name and not at the far
+     side of a wrapped line box. */
+  width: min-content;
   white-space: normal;
   text-align: left;
 }

@@ -132,7 +132,7 @@ function zonesOf(overview, account) {
 /** A table header cell: an icon and a name, and with a sort type a button that sorts by it. */
 function headerCell(name, iconName, sortType) {
   const label = `${ICONS[iconName]}<span>${escapeHtml(name)}</span>`;
-  if (sortType === undefined) return `<th scope="col">${label}</th>`;
+  if (sortType === undefined) return `<th scope="col"><span class="th-label">${label}</span></th>`;
   return `<th scope="col" data-sort-type="${sortType}"><button class="sort-button" type="button">${label}${ICONS.sort}<span class="visually-hidden">, sort</span></button></th>`;
 }
 
@@ -166,7 +166,7 @@ function securityCell(zones) {
   }
   // Sort key: errors first, then drift and legacy zones.
   const key = count('error') * 1000 + count('drift') + count('legacy');
-  return `<td data-sort="${key}"><span class="security">${escapeHtml(plural(zones.length, 'zone', 'zones'))}${badges.join('')}${rest}</span></td>`;
+  return `<td data-sort="${key}"><span class="security-count">${escapeHtml(plural(zones.length, 'zone', 'zones'))}</span><span class="security">${badges.join('')}${rest}</span></td>`;
 }
 
 /** Whole seconds from the overview time to the next 00:00 UTC, when the daily limits reset. */

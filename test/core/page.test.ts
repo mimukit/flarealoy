@@ -252,7 +252,7 @@ describe('overview page', () => {
     expect(OVERVIEW_METRICS.map((c) => c.metric)).toEqual(METRIC_IDS);
     const names = [...(/<thead>([\s\S]*?)<\/thead>/.exec(html)?.[1] ?? '').matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
     expect(names).toEqual(['Account', 'Plan', 'Hyperdrive', 'Workers', 'KV reads', 'KV writes', 'KV deletes', 'KV lists', 'Security', 'Resets in', 'Data until']);
-    expect(html.match(/<th scope="col"[^>]*>(<button[^>]*>)?<svg class="icon"/g)).toHaveLength(names.length);
+    expect(html.match(/<th scope="col"[^>]*>(<button[^>]*>|<span class="th-label">)<svg class="icon"/g)).toHaveLength(names.length);
   });
 
   it('shows a drift badge, an error badge and a red dot for an account with a drift zone and an error zone', () => {
@@ -272,7 +272,7 @@ describe('overview page', () => {
 
   it('shows "all in sync" in muted text with no badge when no zone needs action', () => {
     const security = cells(accountRow(html, 'example-studio'))[column(html, 'Security')] ?? '';
-    expect(security).toContain('2 zones<span class="muted">all in sync</span>');
+    expect(security).toContain('2 zones</span><span class="security"><span class="muted">all in sync</span>');
     expect(security).not.toContain('badge');
     expect(accountRow(html, 'example-studio')).toContain('<span class="dot tone-ok" aria-hidden="true"></span>');
   });
@@ -345,10 +345,10 @@ describe('overview page', () => {
   it('shows "all in sync" and then the count of zones with no verdict yet when no zone needs action', () => {
     const zones = [zone('example.com', 'acc-0001', 'never checked'), zone('example.org', 'acc-0001', 'in sync'), zone('a.example.com', 'acc-0001', 'never checked'), zone('b.example.com', 'acc-0001', 'not managed'), zone('example.net', 'acc-0003', 'not managed')];
     const out = renderOverviewPage({ ...THREE, security: { zones } });
-    expect(cells(accountRow(out, 'example-shop'))[column(out, 'Security')]).toContain('4 zones<span class="muted">all in sync · 2 not checked · 1 not managed</span>');
-    expect(cells(accountRow(out, 'example-studio'))[column(out, 'Security')]).toContain('1 zone<span class="muted">all in sync · 1 not managed</span>');
+    expect(cells(accountRow(out, 'example-shop'))[column(out, 'Security')]).toContain('4 zones</span><span class="security"><span class="muted">all in sync · 2 not checked · 1 not managed</span>');
+    expect(cells(accountRow(out, 'example-studio'))[column(out, 'Security')]).toContain('1 zone</span><span class="security"><span class="muted">all in sync · 1 not managed</span>');
     const drift = renderOverviewPage({ ...THREE, security: { zones: [...zones, zone('c.example.com', 'acc-0001', 'drift')] } });
-    expect(cells(accountRow(drift, 'example-shop'))[column(drift, 'Security')]).toBe('<td data-sort="1"><span class="security">5 zones<span class="badge tone-warn">1 drift</span></span></td>');
+    expect(cells(accountRow(drift, 'example-shop'))[column(drift, 'Security')]).toBe('<td data-sort="1"><span class="security-count">5 zones</span><span class="security"><span class="badge tone-warn">1 drift</span></span></td>');
     expect(cells(accountRow(out, 'example-labs'))[column(out, 'Security')]).toContain('<span class="muted">no zones</span>');
   });
 });
@@ -552,7 +552,7 @@ describe('page layout CSS', () => {
 
   it('narrows the Accounts table: xs inner cell padding and header names that wrap', () => {
     expect(rule('.accounts-table th,\n.accounts-table td')).toMatch(/padding-left: 0\.35rem;[\s\S]*padding-right: 0\.35rem;/);
-    expect(rule('.accounts-table .sort-button')).toMatch(/white-space: normal;/);
+    expect(rule('.accounts-table .sort-button > span:first-of-type')).toMatch(/width: min-content;[\s\S]*white-space: normal;/);
     expect(rule('.meter-cell')).toMatch(/min-width: 4rem;/);
   });
 });
