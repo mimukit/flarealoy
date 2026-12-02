@@ -7,7 +7,7 @@ import { join } from 'node:path';
 mkdirSync('dist/modules/security/baseline', { recursive: true });
 copyFileSync('src/modules/security/baseline/default.yaml', 'dist/modules/security/baseline/default.yaml');
 
-const WEB_FILES = ['index.html', 'style.css', 'app.js', 'render.js', 'render.d.ts', 'theme.js'];
+const WEB_FILES = ['index.html', 'style.css', 'app.js', 'render.js', 'render.d.ts', 'theme.js', 'pin.js'];
 const UPLOT_DIR = 'node_modules/uplot/dist';
 const UPLOT_FILES = ['uPlot.iife.min.js', 'uPlot.min.css'];
 

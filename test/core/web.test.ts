@@ -92,8 +92,13 @@ describe('web server', () => {
     expect(html).toContain('<form method="post" action="/login">');
     expect(html).toContain('name="pin"');
     expect(html).toContain('<link rel="stylesheet" href="/assets/style.css">');
-    // The only script is the theme file, so the stored theme applies before the first paint.
-    expect([...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/g)].map((m) => m[0])).toEqual(['<script src="/assets/theme.js"></script>']);
+    // The theme file applies the stored theme before the first paint; pin.js runs the show PIN button.
+    expect([...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/g)].map((m) => m[0])).toEqual([
+      '<script src="/assets/theme.js"></script>',
+      '<script src="/assets/pin.js" defer></script>',
+    ]);
+    // The show PIN button stays hidden until pin.js runs, so a page without scripts has no dead button.
+    expect(html).toMatch(/<button class="pin-toggle"[^>]*\shidden>/);
     expect(html).not.toMatch(/<style|style=|\son[a-z]+=/i);
     expect(s.out).toEqual(['2026-12-01T00:00:00.000Z flarealoy web: listening on 127.0.0.1:' + String((server as WebServer).port)]);
   });

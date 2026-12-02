@@ -12,8 +12,7 @@
   --border: #d9dde3;
   --text: #15181d;
   --muted: #5b636e;
-  --accent: #5a5fd6;
-  --accent-text: #ffffff;
+  --pin-dot: rgba(91, 99, 110, 0.28);
   --ok: #1f9d4c;
   --ok-bg: #d8f3e1;
   --ok-text: #0f5c2b;
@@ -44,8 +43,7 @@
     --border: #2a2f38;
     --text: #e8eaee;
     --muted: #9aa2ad;
-    --accent: #8b8ff7;
-    --accent-text: #0d0f13;
+    --pin-dot: rgba(170, 178, 189, 0.26);
     --ok: #3cc46a;
     --ok-bg: #1d4d2d;
     --ok-text: #b8f0c9;
@@ -76,8 +74,7 @@
   --border: #2a2f38;
   --text: #e8eaee;
   --muted: #9aa2ad;
-  --accent: #8b8ff7;
-  --accent-text: #0d0f13;
+  --pin-dot: rgba(170, 178, 189, 0.26);
   --ok: #3cc46a;
   --ok-bg: #1d4d2d;
   --ok-text: #b8f0c9;
@@ -219,8 +216,8 @@ a {
   width: 100%;
   border: 0;
   padding: 0.55rem 1rem;
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--text);
+  color: var(--bg);
   font-weight: 600;
 }
 
@@ -237,6 +234,11 @@ a {
   .button:hover,
   .icon-button:hover {
     background: var(--panel-2);
+  }
+
+  .pin-toggle:hover {
+    background: var(--border);
+    color: var(--text);
   }
 
   .button-primary:hover {
@@ -297,22 +299,50 @@ a {
   }
 }
 
-/* PIN screen */
+/* PIN screen: one card in the middle, on a faint dot grid that fades out toward the edges. The
+   screen uses no accent color: the logo mark is in the text color and the button is the text
+   color with the page color as its text (black on white in the dark theme). */
 
 .pin-page {
+  --focus: var(--text);
   min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 1rem;
+  position: relative;
+  isolation: isolate;
+}
+
+.pin-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--pin-dot) 1px, transparent 1.5px);
+  background-size: 20px 20px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at center, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at center, #000 30%, transparent 100%);
 }
 
 .pin-card {
-  width: min(100%, 300px);
+  width: min(100%, 360px);
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 1.75rem 1.25rem 1.25rem;
+  padding: 1.75rem 1.5rem 1.5rem;
   text-align: center;
+}
+
+.pin-logo {
+  display: block;
+  margin: 0 auto 0.75rem;
+  color: var(--text);
+}
+
+.pin-logo-flame {
+  fill: var(--panel);
 }
 
 .pin-card .brand {
@@ -321,12 +351,23 @@ a {
 
 .pin-sub {
   color: var(--muted);
-  margin: 0.25rem 0 1.25rem;
+  margin: 0.25rem 0 1.5rem;
 }
 
 .pin-card form {
   display: grid;
   gap: 0.75rem;
+  text-align: left;
+}
+
+.pin-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: -0.4rem;
+}
+
+.pin-field {
+  position: relative;
 }
 
 .pin-card input {
@@ -334,11 +375,42 @@ a {
   font-size: 16px;
   width: 100%;
   min-height: 44px;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 3rem 0.5rem 0.75rem;
   background: var(--panel-2);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 6px;
+}
+
+.pin-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.pin-toggle[hidden] {
+  display: none;
+}
+
+.pin-toggle .icon-eye-off,
+.pin-toggle[aria-pressed="true"] .icon-eye {
+  display: none;
+}
+
+.pin-toggle[aria-pressed="true"] .icon-eye-off {
+  display: inline-block;
 }
 
 .pin-error {
@@ -1051,6 +1123,7 @@ a.brand {
 @media (prefers-reduced-motion: reduce) {
   .button,
   .icon-button,
+  .pin-toggle,
   .button-primary,
   .service-status,
   .tab {

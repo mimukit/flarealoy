@@ -115,11 +115,12 @@ function escapeHtml(text: string): string {
 }
 
 /**
- * A page shell with the shared style sheet and the theme file. The theme file is the only script:
- * it sets the stored theme before the first paint. No inline script or style, because the CSP
- * forbids both. Without an asset folder the links are 404 and the page still works unstyled.
+ * A page shell with the shared style sheet and the theme file. The theme file sets the stored theme
+ * before the first paint; a page can add deferred script files after it. No inline script or style,
+ * because the CSP forbids both. Without an asset folder the links are 404 and the page still works unstyled.
  */
-function htmlDocument(title: string, body: string, bodyClass?: string): string {
+function htmlDocument(title: string, body: string, bodyClass?: string, deferredScripts: readonly string[] = []): string {
+  const scripts = deferredScripts.map((src) => `<script src="${escapeHtml(src)}" defer></script>\n`).join('');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -128,7 +129,7 @@ function htmlDocument(title: string, body: string, bodyClass?: string): string {
 <meta name="color-scheme" content="light dark">
 <title>${escapeHtml(title)}</title>
 <script src="/assets/theme.js"></script>
-<link rel="stylesheet" href="/assets/style.css">
+${scripts}<link rel="stylesheet" href="/assets/style.css">
 </head>
 <body${bodyClass === undefined ? '' : ` class="${escapeHtml(bodyClass)}"`}>
 ${body}
@@ -137,21 +138,38 @@ ${body}
 `;
 }
 
-/** The PIN screen: one small card in the middle of the page. */
+/** The logo mark: a shield with a flame, drawn in the text color. */
+const LOGO_MARK = `<svg class="pin-logo" width="40" height="44" viewBox="0 0 40 44" aria-hidden="true">
+<path d="M20 2 37 8v13c0 10.5-7.1 18.6-17 21C10.1 39.6 3 31.5 3 21V8Z" fill="currentColor"/>
+<path d="M20.6 11.5c.6 4.2-4.6 6.6-4.6 11.6a5.6 5.6 0 0 0 4 5.4c-1-1.6-.8-3.8 1-5.4 1.2 2.2 3.9 2.8 3.9 5.4a5.6 5.6 0 0 0 3.7-5.3c0-6.3-4.9-8.2-8-11.7Z" class="pin-logo-flame"/>
+</svg>`;
+
+/** The eye icons of the show PIN button. pin.js shows the button and swaps the icons. */
+const EYE_ICONS = `<svg class="icon icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+<svg class="icon icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.9 3.8M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></svg>`;
+
+/** The PIN screen: one small card in the middle of the page, on a faint dot grid. */
 function pinScreen(message?: string): string {
   const error = message === undefined ? '' : `<p class="pin-error" role="alert">${escapeHtml(message)}</p>\n`;
   return htmlDocument(
     'flarealoy: PIN',
     `<main class="pin-card">
+${LOGO_MARK}
 <h1 class="brand">flarealoy</h1>
 <p class="pin-sub">Cloudflare monitor</p>
 ${error}<form method="post" action="/login">
-<label class="visually-hidden" for="pin">PIN</label>
-<input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" required autofocus>
+<label class="pin-label" for="pin">PIN</label>
+<div class="pin-field">
+<input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required autofocus>
+<button class="pin-toggle" type="button" aria-controls="pin" aria-label="Show PIN" aria-pressed="false" hidden>
+${EYE_ICONS}
+</button>
+</div>
 <button class="button-primary" type="submit">Unlock</button>
 </form>
 </main>`,
     'pin-page',
+    ['/assets/pin.js'],
   );
 }
 

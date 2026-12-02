@@ -4,7 +4,6 @@ name: flarealoy web monitor
 description: The design system of the Flarealoy web monitor, the read-only page that `flarealoy run` serves on the tailnet. Tokens come from the :root block of src/web/style.css.
 colors:
   primary: "#5a5fd6"
-  on-primary: "#ffffff"
   background: "#eef0f3"
   surface: "#ffffff"
   surface-raised: "#f6f7f9"
@@ -27,7 +26,6 @@ colors:
   none-text: "#3d444d"
   old: "#8a929c"
   primary-dark: "#8b8ff7"
-  on-primary-dark: "#0d0f13"
   background-dark: "#0d0f13"
   surface-dark: "#15181e"
   surface-raised-dark: "#1b1f26"
@@ -193,13 +191,13 @@ components:
     rounded: "{rounded.md}"
     height: 28px
   button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
+    backgroundColor: "{colors.on-surface}"
+    textColor: "{colors.background}"
     rounded: "{rounded.md}"
     height: 36px
   button-primary-dark:
-    backgroundColor: "{colors.primary-dark}"
-    textColor: "{colors.on-primary-dark}"
+    backgroundColor: "{colors.on-surface-dark}"
+    textColor: "{colors.background-dark}"
     rounded: "{rounded.md}"
     height: 36px
   focus-ring:
@@ -311,7 +309,7 @@ The data is dense and numeric, so the design uses neutral surfaces, one accent c
 The palette has three groups.
 
 - Neutrals: `background`, `surface`, `surface-raised`, `border`, `on-surface` and `muted`. They carry almost all of the page.
-- Accent: `primary` marks the primary button and the chart line of the 90-day history. The active tab uses `on-surface` text on a `surface` block, as the `tab-active` token says. Do not use it for state.
+- Accent: `primary` marks the chart line of the 90-day history. The primary button is neutral: `on-surface` with `background` text, so black on white in the dark theme. The active tab uses `on-surface` text on a `surface` block, as the `tab-active` token says. Do not use it for state.
 - State: `ok` (green), `warn` (yellow), `error` (red), `none` (grey, no verdict) and `old` (grey, data older than 30 minutes). Each state has a strong color for dots, meters and chart lines, a `-bg` and a `-text` color for badges.
 
 The state rules come from plan 0006 and do not change:
@@ -389,6 +387,7 @@ The page has no shadows. Depth comes from the surface layers: `background` for t
 - State dot: 8px, round, in the strong state color, always next to a text.
 - Meter: a native `<progress>` element, 8px high, `track` background, the fill in the state color, `old` when the data is old.
 - Button: `surface` with a border, 36px high, 44px on a touch screen. `button-small` (28px) is for Run now in a table row. `button-primary` is for the PIN form only.
+- PIN screen: a 360px `pin-card` in the middle of the page, on a dot grid of 20px that fades out toward the edges (the `--pin-dot` CSS variable). The card holds the logo mark (a shield with a flame, in `on-surface`), the brand, "Cloudflare monitor", the PIN label and field, and Unlock. An eye button in the field shows or hides the PIN; `src/web/pin.js` shows it, so a page without scripts has no dead button. The PIN screen uses no accent color and shows no service data, because it has no session.
 - Range picker: a button with a clock icon and the range name, which opens a list of the four ranges as links.
 - Filter box: one text input above the tables, with the placeholder "Filter…".
 - Empty state: one line of `body-sm` text in `muted` that says why the panel is empty, for example "No usage data yet: usage.check has not run".
