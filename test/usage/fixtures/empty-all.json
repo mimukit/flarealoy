@@ -1,0 +1,55 @@
+{
+  "data": {
+    "viewer": {
+      "accounts": [
+        {
+          "hyperdrive_queries_day": [],
+          "hyperdrive_queries_min": [],
+          "hyperdrive_queries_period": [],
+          "workers_requests_day": [],
+          "workers_requests_min": [],
+          "workers_requests_period": [],
+          "kv_reads_day": [],
+          "kv_reads_min": [],
+          "kv_reads_period": [],
+          "kv_writes_day": [],
+          "kv_writes_min": [],
+          "kv_writes_period": [],
+          "kv_deletes_day": [],
+          "kv_deletes_min": [],
+          "kv_deletes_period": [],
+          "kv_lists_day": [],
+          "kv_lists_min": [],
+          "kv_lists_period": [],
+          "workers_cpu_day": [],
+          "workers_cpu_min": [],
+          "workers_cpu_period": [],
+          "d1_rows_read_day": [],
+          "d1_rows_read_hour": [],
+          "d1_rows_read_period": [],
+          "d1_rows_written_day": [],
+          "d1_rows_written_hour": [],
+          "d1_rows_written_period": [],
+          "d1_storage_now": [],
+          "do_requests_day": [],
+          "do_requests_min": [],
+          "do_requests_period": [],
+          "do_duration_day": [],
+          "do_duration_min": [],
+          "do_duration_period": [],
+          "do_rows_read_day": [],
+          "do_rows_read_min": [],
+          "do_rows_read_period": [],
+          "do_rows_written_day": [],
+          "do_rows_written_min": [],
+          "do_rows_written_period": [],
+          "do_storage_now": [],
+          "queues_operations_day": [],
+          "queues_operations_min": [],
+          "queues_operations_period": []
+        }
+      ]
+    }
+  },
+  "errors": null
+}

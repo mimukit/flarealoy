@@ -8,6 +8,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { JOB_RUNS_SQL } from '../core/job-runs-sql.js';
 import { JobTrigger, runScheduler, SchedulerError, type Job, type JobRun, type JobRunStore, type SchedulerClock, type SchedulerLog } from '../core/scheduler.js';
 import { StoreError } from '../core/store.js';
+import { accountStore } from './accounts-store.js';
 import { registeredJobs, type JobContext } from './jobs.js';
 import { overviewProvider, type RunnableJobs } from './overview.js';
 import { loadPageTemplate, pageRenderer, webAssetDirs } from './page.js';
@@ -151,6 +152,7 @@ export async function runService(env: Record<string, string | undefined>, log: S
         ...(options.web?.host === undefined ? {} : { host: options.web.host }),
         overview: options.web?.overview ?? overviewProvider(db, runnable),
         jobs: trigger,
+        accounts: accountStore(db),
         ...page,
       });
       if (server !== undefined) {

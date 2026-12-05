@@ -1,5 +1,6 @@
 // Phase 3 (#25): the usage section of the web monitor overview, built from usage_samples and
-// core_accounts on an in-memory database with fixture rows.
+// core_accounts on an in-memory database with fixture rows. Plan 0008 phase 4: the D1, Durable
+// Objects and Queues metrics.
 import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { overviewSchema } from '../../src/core/overview.js';
@@ -21,8 +22,8 @@ beforeEach(() => {
 afterEach(() => db.close());
 
 /** One sample of `metric` on `day`, read at `at` (HH:MM) with its data until the same time. */
-function sample(accountId: string, metric: MetricId, day: string, at: string, used: number, limitValue = 100000, sampledDay = day) {
-  sqliteSampleStore(db).add({ accountId, metric, day, sampledAt: `${sampledDay}T${at}:30.000Z`, dataUntil: `${sampledDay}T${at}:00Z`, used, limitValue });
+function sample(accountId: string, metric: MetricId, day: string, at: string, used: number, limitValue = 100000, sampledDay = day, kind: 'day' | 'period' = 'day') {
+  sqliteSampleStore(db).add({ accountId, metric, kind, day, sampledAt: `${sampledDay}T${at}:30.000Z`, dataUntil: `${sampledDay}T${at}:00Z`, used, limitValue });
 }
 
 const usage = () => readOverview(db, NOW).usage;
@@ -44,7 +45,23 @@ describe('the usage section', () => {
     sample(A, 'hyperdrive.queries', '2026-12-01', '09:45', 30500);
     const [account] = usage().accounts;
     expect(account).toMatchObject({ accountId: A, label: 'example-shop', plan: 'free', state: 'ok' });
-    expect(account?.metrics.map((m) => m.metric)).toEqual(['hyperdrive.queries', 'workers.requests', 'kv.reads', 'kv.writes', 'kv.deletes', 'kv.lists']);
+    expect(account?.metrics.map((m) => m.metric)).toEqual([
+      'hyperdrive.queries',
+      'workers.requests',
+      'kv.reads',
+      'kv.writes',
+      'kv.deletes',
+      'kv.lists',
+      'd1.rows_read',
+      'd1.rows_written',
+      'd1.storage',
+      'do.requests',
+      'do.duration',
+      'do.rows_read',
+      'do.rows_written',
+      'do.storage',
+      'queues.operations',
+    ]);
     expect(metricOf(A, 'hyperdrive.queries')).toEqual({
       metric: 'hyperdrive.queries',
       label: 'Hyperdrive queries',
@@ -57,12 +74,29 @@ describe('the usage section', () => {
       dataUntil: '2026-12-01T09:45:00Z',
       stale: false,
       resetsInSeconds: 14 * 3600,
+      kind: 'day',
+      unit: null,
+      gauge: false,
+      cost: null,
       today: { day: '2026-12-01', points: [{ minute: 570, used: 20000 }, { minute: 585, used: 30500 }] },
       lastDays: [],
       daily: [{ day: '2026-12-01', used: 30500 }],
     });
     // A metric with no sample yet has no data, so it shows as old.
     expect(metricOf(A, 'kv.reads')).toMatchObject({ used: 0, limit: 100000, percent: 0, state: 'ok', dataUntil: null, sampledAt: null, stale: true });
+  });
+
+  it('shows the D1, Durable Objects and Queues metrics of a free account against their Free limits, and the section parses', () => {
+    accountStore(db).add({ accountId: A, label: 'example-shop', plan: 'free', tokenEnv: null });
+    sample(A, 'd1.storage', '2026-12-01', '09:50', 3_500_000_000, 5_000_000_000);
+    sample(A, 'do.duration', '2026-12-01', '09:50', 1_235, 13_000);
+    sample(A, 'queues.operations', '2026-12-01', '09:50', 10_000, 10_000);
+    expect(metricOf(A, 'd1.storage')).toMatchObject({ label: 'D1 storage', used: 3_500_000_000, limit: 5_000_000_000, percent: 70, state: 'warn' });
+    expect(metricOf(A, 'do.duration')).toMatchObject({ used: 1_235, limit: 13_000, percent: 9, state: 'ok' });
+    expect(metricOf(A, 'queues.operations')).toMatchObject({ percent: 100, state: 'over' });
+    expect(usage().accounts[0]?.state).toBe('over');
+    const overview = readOverview(db, NOW);
+    expect(overviewSchema.parse(overview)).toEqual(overview);
   });
 
   it('shows 70% to under 100% as warn, and 100% or more as over, and the account takes its worst state', () => {
@@ -85,22 +119,78 @@ describe('the usage section', () => {
     expect(metricOf(A, 'kv.writes')).toMatchObject({ limit: 2000, overridden: true, percent: 75, state: 'warn' });
   });
 
-  it('shows a paid account without overrides with no limit, never at risk', () => {
-    accountStore(db).add({ accountId: B, label: 'example-paid', plan: 'paid', tokenEnv: null });
-    expect(usage().accounts).toEqual([{ accountId: B, label: 'example-paid', plan: 'paid', state: 'none', metrics: [] }]);
+  // Plan 0008 phase 5: a paid account shows its billing period totals against the included
+  // amounts, with the estimated overage cost, and keeps its day series for the charts.
+  describe('a paid account', () => {
+    const PERIOD = { plan: 'paid' as const, periodStart: '2026-11-23T00:00:00Z', periodEnd: '2026-12-23T00:00:00Z' };
+    const addPaid = () => {
+      accountStore(db).add({ accountId: B, label: 'example-paid', plan: 'paid', tokenEnv: null });
+      accountStore(db).planDetected(B, PERIOD, '2026-12-01T09:50:10.000Z');
+    };
 
-    // Samples from a time on the free plan stay visible, with no limit and no percent.
-    sample(B, 'workers.requests', '2026-12-01', '09:50', 250000);
-    expect(usage().accounts[0]?.state).toBe('none');
-    expect(metricOf(B, 'workers.requests')).toMatchObject({ used: 250000, limit: null, percent: null, state: 'none', overridden: false });
+    it('shows the period totals against the included amounts, with the cost and the period end, and keeps its day series', () => {
+      addPaid();
+      sample(B, 'workers.requests', '2026-12-01', '09:50', 1200, 0);
+      sample(B, 'workers.requests', '2026-11-23', '09:50', 12_000_000, 10_000_000, '2026-12-01', 'period');
+      sample(B, 'hyperdrive.queries', '2026-11-23', '09:50', 2_400_000, 0, '2026-12-01', 'period');
+      sample(B, 'd1.storage', '2026-12-01', '09:50', 73_728, 0);
+      sample(B, 'd1.storage', '2026-11-23', '09:50', 73_728, 5_000_000_000, '2026-12-01', 'period');
+      const account = usage().accounts[0];
+      expect(account).toMatchObject({
+        plan: 'paid',
+        planSource: 'auto',
+        detectedPlan: 'paid',
+        planError: null,
+        planCheckedAt: '2026-12-01T09:50:10.000Z',
+        periodStart: '2026-11-23T00:00:00Z',
+        periodEnd: '2026-12-23T00:00:00Z',
+        resetsAt: '2026-12-23T00:00:00Z',
+        state: 'over',
+      });
+      // Every metric of Workers Paid, Hyperdrive and workers.cpu included.
+      expect(account?.metrics).toHaveLength(16);
+      const resets = (Date.parse('2026-12-23T00:00:00Z') - NOW.getTime()) / 1000;
+      expect(metricOf(B, 'workers.requests')).toMatchObject({
+        kind: 'period',
+        used: 12_000_000,
+        limit: 10_000_000,
+        percent: 120,
+        state: 'over',
+        cost: 0.6,
+        unit: null,
+        gauge: false,
+        resetsInSeconds: resets,
+        sampledAt: '2026-12-01T09:50:30.000Z',
+        today: { day: '2026-12-01', points: [{ minute: 590, used: 1200 }] },
+        daily: [{ day: '2026-12-01', used: 1200 }],
+      });
+      expect(metricOf(B, 'hyperdrive.queries')).toMatchObject({ kind: 'period', used: 2_400_000, limit: null, percent: null, state: 'none', cost: null });
+      expect(metricOf(B, 'd1.storage')).toMatchObject({ kind: 'period', gauge: true, unit: 'bytes', used: 73_728, limit: 5_000_000_000, percent: 0, state: 'ok', cost: 0 });
+      expect(metricOf(B, 'workers.cpu')).toMatchObject({ unit: 'ms', used: 0, limit: 30_000_000, sampledAt: null, stale: true });
+      const overview = readOverview(db, NOW);
+      expect(overviewSchema.parse(overview)).toEqual(overview);
+    });
+
+    it('counts the total of an earlier period as 0', () => {
+      addPaid();
+      sample(B, 'workers.requests', '2026-10-23', '09:50', 9_000_000, 10_000_000, '2026-12-01', 'period');
+      expect(metricOf(B, 'workers.requests')).toMatchObject({ used: 0, percent: 0, state: 'ok', cost: 0 });
+    });
+
+    it('uses an override in place of the included amount, and the calendar month without a stored period', () => {
+      accountStore(db).add({ accountId: B, label: 'example-paid', plan: 'paid', tokenEnv: null });
+      accountStore(db).set(B, { limits: JSON.stringify({ 'workers.requests': 1_000_000 }) });
+      sample(B, 'workers.requests', '2026-12-01', '09:50', 950_000, 1_000_000, '2026-12-01', 'period');
+      expect(metricOf(B, 'workers.requests')).toMatchObject({ used: 950_000, limit: 1_000_000, overridden: true, percent: 95, state: 'warn', cost: 0 });
+      expect(usage().accounts[0]).toMatchObject({ periodEnd: null, resetsAt: '2027-01-01T00:00:00Z', detectedPlan: null });
+    });
   });
 
-  it('a paid account with an override shows only that metric against it', () => {
-    accountStore(db).add({ accountId: B, label: 'example-paid', plan: 'paid', tokenEnv: null });
-    accountStore(db).set(B, { limits: JSON.stringify({ 'workers.requests': 1000000 }) });
-    sample(B, 'workers.requests', '2026-12-01', '09:50', 950000);
-    expect(usage().accounts[0]?.metrics.map((m) => m.metric)).toEqual(['workers.requests']);
-    expect(metricOf(B, 'workers.requests')).toMatchObject({ limit: 1000000, overridden: true, percent: 95, state: 'warn' });
+  it('gives a free account the next 00:00 UTC as its reset, and the plan fields', () => {
+    accountStore(db).add({ accountId: A, label: 'example-shop', plan: 'free', tokenEnv: null });
+    accountStore(db).planFailed(A, 'HTTP 403: Billing: Read is missing');
+    expect(usage().accounts[0]).toMatchObject({ planSource: 'auto', detectedPlan: null, planError: 'HTTP 403: Billing: Read is missing', planCheckedAt: null, periodEnd: null, resetsAt: '2026-12-02T00:00:00Z' });
+    expect(metricOf(A, 'kv.reads')).toMatchObject({ kind: 'day', unit: null, gauge: false, cost: null });
   });
 
   it('marks data older than 30 minutes as stale, and data of exactly 30 minutes as fresh', () => {

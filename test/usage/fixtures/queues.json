@@ -1,0 +1,17 @@
+{
+  "data": {
+    "viewer": {
+      "accounts": [
+        {
+          "queues_operations_day": [{ "sum": { "billableOperations": 7100 } }],
+          "queues_operations_min": [
+            { "sum": { "billableOperations": 40 }, "dimensions": { "datetimeMinute": "2026-12-05T10:55:00Z" } },
+            { "sum": { "billableOperations": 20 }, "dimensions": { "datetimeMinute": "2026-12-05T10:00:00Z" } }
+          ],
+          "queues_operations_period": [{ "sum": { "billableOperations": 9263 } }]
+        }
+      ]
+    }
+  },
+  "errors": null
+}

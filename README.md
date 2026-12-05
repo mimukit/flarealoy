@@ -3,7 +3,7 @@
 Flarealoy manages and monitors Cloudflare accounts. It has one command, `flarealoy`, with modules:
 
 - The `security` module keeps a set of Cloudflare zones on one security baseline. You write the rules once in a baseline. Flarealoy applies them to each zone, checks every zone for drift on a schedule, sends an alert when a zone drifts, and shows the state of all zones on one screen. Every edit to the baseline or a zone inventory is a revision you can list, diff and roll back.
-- The `usage` module alerts before an account reaches a Cloudflare plan limit. It reads the daily usage of each account (Hyperdrive queries, Workers requests, and KV reads, writes, deletes and lists) and compares it with the Free plan limit, or with a limit you set for the account. See [Usage metrics](#usage-metrics) for the limits. `flarealoy usage check` prints the usage now.
+- The `usage` module alerts before an account reaches a Cloudflare plan limit. It detects the plan of each account (Free or Workers Paid) from Cloudflare, reads the usage of Workers, KV, Hyperdrive, D1, Durable Objects and Queues, and compares it with the limits of that plan: the Free daily limits, or the amounts that Workers Paid includes in each billing period. A limit you set for the account replaces the plan limit. See [Usage metrics](#usage-metrics) for the plans and the limits. `flarealoy usage check` prints the usage now.
 
 The security module targets the Cloudflare Free plan: 5 custom rules, 1 rate limiting rule with a 10 second period, and no `matches` operator.
 
@@ -45,7 +45,7 @@ These variables set the job intervals. Each takes a value such as `15m`, `24h` o
 |----------|-----|---------|
 | `FLAREALOY_SECURITY_DIFF_INTERVAL` | `security.diff`: diffs every inventory zone with the read token, records the run as `flarealoy security diff` does, and sends the drift alerts | `24h` |
 | `FLAREALOY_HEARTBEAT_INTERVAL` | `core.heartbeat`: does nothing, so its log line shows that the service runs | `24h` |
-| `FLAREALOY_USAGE_CHECK_INTERVAL` | `usage.check`: reads the usage of every account with its read token, stores one sample per metric, and sends the plan limit alerts | `15m` |
+| `FLAREALOY_USAGE_CHECK_INTERVAL` | `usage.check`: detects the plan of every account, reads its usage with its read token, stores one sample per metric, and sends the plan and plan limit alerts | `15m` |
 
 Two more variables change `usage.check`. Set them in Dokploy too.
 
@@ -58,13 +58,31 @@ Two more variables change `usage.check`. Set them in Dokploy too.
 
 `flarealoy run` also serves a web monitor with three kinds of pages. Every page has the same header: the brand (a link to the overview), the time of the data, the service status item, the theme toggle and `Log out`. Each page asks the server for new data every 60 seconds. Open the pages only from your tailnet, the same way you open the Dokploy panel.
 
-The overview (`/`) has one Accounts table with one row per account. Each row shows the plan, a meter with the percent of the daily limit for each usage metric (or `no limit`), a Security cell with the zone count and a badge for each zone state that needs action (drift, legacy, error), the time until the limits reset and the time of the newest data. The dot before the account name shows the worst state of the row. The filter box above the table filters the rows by text, and a click on a column header sorts the table. A click on an account opens its page.
+The overview (`/`) has one Accounts table with one row per account. Each row shows:
 
-The account page (`/account/<account ID>`) has a header with the account state, the plan, the zone count, the reset time and the data time, and three tabs. The Usage tab has one chart for each usage metric, with the limit as a line; the range picker shows today by hour or the highest total of each of the last 7, 30 or 90 days. The Zones tab lists the zones of the account with their check state, the change count, the time of the last check and a link to the zone in the Cloudflare dashboard. The Alerts tab lists the sent alerts of the account.
+- The plan as a pill with the text `Paid` or `Free`. The pill shows the plan in use; a plan you set by hand looks the same, and only the Settings tab shows the source.
+- A meter for each of six metrics: Hyperdrive, Workers requests, and KV reads, writes, deletes and lists. On a free account the meter shows the percent of the daily limit. On a paid account it shows the percent of the amount included in the billing period. A total with no limit, such as Hyperdrive on Workers Paid, shows the total (for example `2.4M`) over `no limit`.
+- The Other column: the metric with the highest percent among the metrics without a column (Workers CPU time, D1, Durable Objects and Queues), with its name over its percent and meter. A tie goes to the first metric in the [table of metrics](#metrics-and-limits). When none of them has both a limit and data, it shows `no data`.
+- A Security cell with the zone count and a badge for each zone state that needs action (drift, legacy, error).
+- Resets in: the time until the limits reset, to the next 00:00 UTC on a free account and to the end of the billing period on a paid account, as `9h 28m` under one day and `21d 9h` from one day on.
+- The time of the newest data.
+
+The dot before the account name shows the worst state of the row. The filter box above the table filters the rows by text, and a click on a column header sorts the table. A click on an account opens its page.
+
+The account page (`/account/<account ID>`) has a header with the account state, the plan pill, the zone count, the reset time and the data time, and four tabs:
+
+- Usage has one chart for each usage metric; the range picker shows today by hour or the highest total of each of the last 7, 30 or 90 days. On a free account, each chart shows the daily limit as a line. On a paid account, the charts show the day totals with no limit line, because the limit counts the whole billing period; the subtitle gives the period total against the included amount, such as `This period 12,000,000 / 10,000,000 included (120%) · estimated overage $0.60`. The cost part shows only above $0.
+- Zones lists the zones of the account with their check state, the change count, the time of the last check and a link to the zone in the Cloudflare dashboard.
+- Alerts lists the sent alerts of the account.
+- Settings (`?tab=settings`) has the plan control with three buttons: Auto, Free and Paid. The button in use has a checkmark. Under the buttons, the tab shows the plan that Cloudflare reports (`Paid`, `Free`, or `not detected` with the detection error), the source (`Auto, follows Cloudflare` or `Manual, set by hand`) and the end of the billing period.
+
+A click on Free or Paid in the Settings tab sets the plan by hand. A click on Auto goes back to detection: the plan stays as it is until the next `usage.check` run, and until then the tab says `Detects on the next check`. The control changes only the flarealoy database, never the subscription in Cloudflare. The buttons need scripts; without scripts, the tab shows the values read-only. Limit overrides stay in the CLI.
+
+The Settings tab sends `POST /api/account-plan` with a JSON body such as `{"accountId": "<account ID>", "plan": "auto"}`, where the plan is `auto`, `free` or `paid`. The route has the same checks as `POST /api/run`: it answers 401 without a session, 403 for a request from another origin, 415 for a body that is not `application/json`, 400 for a body that is not a JSON object or has no account ID or a bad plan, and 404 for an unknown account. A change answers 200 with the account ID, the plan and the source, and the service logs one line, such as `plan of example-a (<account ID>): paid (manual)` or `plan of example-a (<account ID>): auto`.
 
 The service page (`/service`) opens from the service status item in the header. That item has a green dot when the last run of every job is ok, a red dot when one failed, and a grey dot when no job has run. The page has a Jobs table (the job, its schedule such as `every 15 min` or `daily`, the state of its last run, the time of that run and its error) and a table of the last 20 sent alerts, newest first.
 
-Each job row on the service page has a Run now button. It runs that job at once in the service, as `flarealoy job run <name>` does, and the page shows the new data when the run ends. The button never writes to Cloudflare: `usage.check` and `security.diff` only read, store their results in the database and send their alerts. A click while the job already runs waits for that run, so a job never runs twice at the same time. `security apply --write` and `security restore --write` stay CLI only.
+Each job row on the service page has a Run now button. It runs that job at once in the service, as `flarealoy job run <name>` does, and the page shows the new data when the run ends. The button never writes to Cloudflare: `usage.check` and `security.diff` only read, store their results in the database and send their alerts. A click while the job already runs waits for that run, so a job never runs twice at the same time. `security apply --write` and `security restore --write` stay CLI only. The only other write on the page is the plan control of the Settings tab, which writes to the flarealoy database only.
 
 | Variable | What it does | Default |
 |----------|--------------|---------|
@@ -134,9 +152,9 @@ Top-level commands:
 | Command | What it does |
 |---------|--------------|
 | `flarealoy init` | Creates the database file when it is missing and runs every module migration. |
-| `flarealoy account add <account-id> --label <text> --plan free\|paid [--token-env <NAME>]` | Adds a Cloudflare account. `--token-env` names the variable that holds the read token of this account; see [Tokens](#tokens). |
-| `flarealoy account list` | Prints one line per account: ID, plan, token variable and label, then `limits <metric>=<n>` when the account has limit overrides. |
-| `flarealoy account set <account-id> [--label <text>] [--plan free\|paid] [--token-env <NAME>] [--limit <metric>=<n\|default>]...` | Changes an account. `--token-env CLOUDFLARE_API_TOKEN` goes back to the default. `--limit hyperdrive.queries=200000` sets the daily limit of one usage metric for this account, and `--limit hyperdrive.queries=default` goes back to the plan limit. Repeat `--limit` for more metrics. A paid account has usage limits only for the metrics you set. |
+| `flarealoy account add <account-id> --label <text> [--plan auto\|free\|paid] [--token-env <NAME>]` | Adds a Cloudflare account. `--plan auto` is the default: the account starts as `free`, and the next `usage.check` run sets the plan that Cloudflare reports. `--plan free` or `--plan paid` sets the plan by hand. `--token-env` names the variable that holds the read token of this account; see [Tokens](#tokens). |
+| `flarealoy account list` | Prints one line per account: ID, plan (`free` or `paid`), plan source (`auto` or `manual`), token variable and label. Then, when the account has them: `detected <plan>` (the plan that Cloudflare reports), `period end <YYYY-MM-DD>` (the end of the billing period), `limits <metric>=<n>` (the limit overrides) and `plan error: <text>` (the last detection error). |
+| `flarealoy account set <account-id> [--label <text>] [--plan auto\|free\|paid] [--token-env <NAME>] [--limit <metric>=<n\|default>]...` | Changes an account. `--plan free` or `--plan paid` sets the plan by hand, and `--plan auto` goes back to detection; see [The plan of an account](#the-plan-of-an-account). `--token-env CLOUDFLARE_API_TOKEN` goes back to the default. `--limit hyperdrive.queries=200000` replaces the limit of one usage metric for this account: the daily limit on a free account, the amount included in the billing period on a paid account. `--limit hyperdrive.queries=default` goes back to the plan limit. Repeat `--limit` for more metrics. |
 | `flarealoy account remove <account-id>` | Removes an account. |
 | `flarealoy export <file>` | Writes every table of every module to one new JSON file, with mode 0600. It never overwrites a file. |
 | `flarealoy import <file\|->` | Loads an export file, or stdin for `-`, into an empty database. It also loads a flarewall export. It never merges. |
@@ -149,7 +167,7 @@ Usage commands:
 
 | Command | What it does |
 |---------|--------------|
-| `flarealoy usage check [<account-id>]` | Reads today's usage (UTC) of every account, or of one, with the account's read token, and prints one table: account label, metric, used, limit, percent, the total projected at 00:00 UTC from the rate of the last 60 minutes, and the time to the reset. A paid account without limit overrides shows `paid plan, no limits`. A failed read prints the account and the error on stderr, and the other accounts still print. |
+| `flarealoy usage check [<account-id>]` | Reads the usage of every account, or of one, with the account's read token, and prints one table: account label, metric, used, limit, percent, projected total and the time to the reset. It uses the stored plan and period and does not detect the plan. A free account counts today (UTC) against the Free daily limits, and projects to 00:00 UTC. A paid account counts its billing period against the included amounts and projects to the period end: USED is the period total (with ` (partial)` for a period longer than 32 days), LIMIT is the included amount or `no limit`, and RESETS IN gives the time left and the end date, such as `17d 13h (2026-12-23)`. When a paid account prints, the table adds the columns COST (the estimated overage cost now) and PROJ. COST (at the period end). A storage gauge prints `-` for the projection and the reset, and on a paid account its COST is the estimated cost of one month at that size. A failed read, or a failed request for one product, prints the account and the error on stderr, and the other rows still print. |
 
 Security zone commands:
 
@@ -195,16 +213,77 @@ Each backup is one row in the database: the zone's ruleset phases, `always_use_h
 
 ## Usage metrics
 
-The `usage` module reads these metrics in one GraphQL request for each account. Every limit is a daily Free plan limit that resets at 00:00 UTC. The limits were checked against the Cloudflare docs on 2026-12-01. Use the metric ID in `flarealoy account set --limit`.
+The `usage` module measures each account against the limits of its plan: the Free plan or Workers Paid. Use the metric ID in `flarealoy account set --limit`.
 
-| Metric ID | Metric | Free plan limit per day | Source |
-|-----------|--------|-------------------------|--------|
-| `hyperdrive.queries` | Hyperdrive queries | 100,000 | [Hyperdrive limits](https://developers.cloudflare.com/hyperdrive/platform/limits/) |
-| `workers.requests` | Workers requests | 100,000 | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
-| `kv.reads` | KV reads | 100,000 | [KV limits](https://developers.cloudflare.com/kv/platform/limits/) |
-| `kv.writes` | KV writes | 1,000 | [KV limits](https://developers.cloudflare.com/kv/platform/limits/) |
-| `kv.deletes` | KV deletes | 1,000 | [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
-| `kv.lists` | KV lists | 1,000 | [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
+### The plan of an account
+
+Each account stores a plan (`free` or `paid`) and a plan source (`auto` or `manual`). Each `usage.check` run reads the subscriptions of every account (`GET /accounts/<account ID>/subscriptions`) with the account's read token, before it reads the usage. The read token needs the "Billing: Read" permission for this; see [Tokens](#tokens).
+
+- Cloudflare reports an account as paid when one subscription has the rate plan `workers_paid` in the state `Paid`, `Provisioned`, `Trial` or `AwaitingPayment`. Any other list of subscriptions makes it free, also a `workers_paid` subscription in the state `Cancelled`, `Failed` or `Expired`.
+- The job stores this detected plan and the billing period of the `workers_paid` subscription (`current_period_start` to `current_period_end`) for every account.
+- An `auto` account also takes the detected plan as its plan, so a plan change in the Cloudflare dashboard reaches flarealoy in one `usage.check` run, 15 minutes at the default interval.
+- A `manual` account keeps the plan you set. `flarealoy account list` and the Settings tab still show the detected plan.
+
+`flarealoy account set <account-id> --plan free` or `--plan paid` sets the plan by hand and makes the source `manual`. `--plan auto` makes the source `auto` again and keeps the current plan until the next `usage.check` run. The Settings tab of [the web monitor](#the-web-monitor) does the same.
+
+When the plan read fails (a 403 because the token has no "Billing: Read", a network error, or an answer that flarealoy does not know), the job keeps the stored plan and period and stores the error in the account. `flarealoy account list` prints it as `plan error: <text>`, and the Settings tab shows it. The run line of `usage.check` is an error.
+
+The plan alerts:
+
+| Alert | Severity | When |
+|-------|----------|------|
+| `<label>: plan changed to Paid` (or `Free`) | `info` | Detection changes the plan of an `auto` account. |
+| `<label>: plan reads fail` | `warning` | A plan read fails. It goes out once for each error episode, and no recovery alert follows; the next read that works clears the error. |
+
+A missing read token is a failed plan read and a failed usage read, so the account gets two warnings: `plan reads fail` and `usage reads fail`.
+
+### The period of a limit
+
+- A Free limit counts one UTC day, from 00:00 to 00:00 UTC. Storage is the exception: it is a total, and it does not reset.
+- A Workers Paid amount counts one billing period, from `current_period_start` to `current_period_end` of the `workers_paid` subscription, as Cloudflare gives them. Usage above the included amount costs the overage price.
+- When flarealoy knows no billing period, or the stored period does not hold the current time, it uses the calendar month (UTC).
+- One GraphQL read covers at most 32 days. A period longer than 32 days is read from its end minus 32 days, and `usage check` marks its total `(partial)`.
+
+### Metrics and limits
+
+The Free limits of the first six metrics were checked against the Cloudflare docs on 2026-12-01; the other Free limits and all Workers Paid amounts and prices were checked against the Cloudflare pricing pages on 2026-12-05.
+
+| Metric ID | Metric | Free limit per day | Workers Paid included per period | Workers Paid overage | Source |
+|-----------|--------|--------------------|----------------------------------|----------------------|--------|
+| `hyperdrive.queries` | Hyperdrive queries | 100,000 | no limit | none | [Hyperdrive limits](https://developers.cloudflare.com/hyperdrive/platform/limits/) |
+| `workers.requests` | Workers requests | 100,000 | 10,000,000 | $0.30 per million | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) |
+| `kv.reads` | KV reads | 100,000 | 10,000,000 | $0.50 per million | [KV limits](https://developers.cloudflare.com/kv/platform/limits/), [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
+| `kv.writes` | KV writes | 1,000 | 1,000,000 | $5.00 per million | [KV limits](https://developers.cloudflare.com/kv/platform/limits/), [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
+| `kv.deletes` | KV deletes | 1,000 | 1,000,000 | $5.00 per million | [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
+| `kv.lists` | KV lists | 1,000 | 1,000,000 | $5.00 per million | [KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
+| `workers.cpu` | Workers CPU time | none | 30,000,000 ms | $0.02 per million ms | [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) |
+| `d1.rows_read` | D1 rows read | 5,000,000 | 25,000,000,000 | $0.001 per million | [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) |
+| `d1.rows_written` | D1 rows written | 100,000 | 50,000,000 | $1.00 per million | [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) |
+| `d1.storage` | D1 storage | 5 GB total | 5 GB | $0.75 per GB-month | [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) |
+| `do.requests` | Durable Objects requests | 100,000 | 1,000,000 | $0.15 per million | [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| `do.duration` | Durable Objects duration | 13,000 GB-s | 400,000 GB-s | $12.50 per million GB-s | [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| `do.rows_read` | Durable Objects rows read | 5,000,000 | 25,000,000,000 | $0.001 per million | [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| `do.rows_written` | Durable Objects rows written | 100,000 | 50,000,000 | $1.00 per million | [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| `do.storage` | Durable Objects storage | 5 GB total | 5 GB | $0.20 per GB-month | [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
+| `queues.operations` | Queues operations | 10,000 | 1,000,000 | $0.40 per million | [Queues pricing](https://developers.cloudflare.com/queues/platform/pricing/) |
+
+The units:
+
+- Workers CPU time is in milliseconds: the GraphQL field `sum.cpuTimeUs` divided by 1,000.
+- Durable Objects duration is in GB-s, as the GraphQL field `durableObjectsPeriodicGroups.sum.duration` gives it, with no conversion.
+- Storage is in bytes, with 1 GB = 1,000,000,000 bytes. D1 storage adds up the newest size of each database, because the 5 GB is a total for the account.
+
+The alert levels are the same on both plans: 70% of the limit sends an `info` alert, 90% a `warning`, and 100% a `critical` alert. A total that the job projects past the limit at the reset sends a `warning`, once the total is at 25% of the limit or more. The projection uses the rate of the last 60 minutes (the last full hour for D1, which has hourly data only). Each level alerts once a day on a free account and once a billing period on a paid account.
+
+A paid alert speaks of the included amount and gives the estimated overage cost: the total above the included amount, times the overage price. It never says that Cloudflare blocks traffic. The cost is an estimate from the public prices only: flarealoy does not read invoices, and the cost leaves out the $5 base price of Workers Paid. A limit override changes the alert levels of a paid account, but the cost still counts from the amount that Cloudflare includes.
+
+Hyperdrive has no limit on Workers Paid. The job still reads and stores its period total, sends no alert for it, and the web monitor shows the total with `no limit`. Workers CPU time has no Free limit, so a free account reads it only when you set a limit override for it.
+
+D1 storage and Durable Objects storage are gauges, not totals. The job reads the newest size of the last 2 days and measures it against 5 GB on both plans, with no projection. Each level alerts once a UTC day while the size stays above it. On a paid account, the alert gives the estimated storage cost of one month at that size. The Durable Objects storage gauge reads `durableObjectsStorageGroups`. Durable Objects with the SQLite storage backend can report their size in another dataset, which flarealoy does not read yet.
+
+Each `usage.check` run sends one GraphQL request for each product (Hyperdrive, Workers, KV, D1, Durable Objects and Queues), so 6 requests for each account, plus the subscriptions read. At the default 15-minute interval that is 576 GraphQL requests and 96 subscriptions reads a day for each account, plus a closing read of the previous day after 00:00 UTC. When one product request fails, the job keeps the metrics of the other products, sends one `usage reads fail` alert for the account, and the run line is an error.
+
+The job stores one day sample for each metric of every account, and a paid account also gets one period sample for each metric, with the period start as its day. A sample with `limit_value` 0 has no limit: Hyperdrive on Workers Paid, and the day samples of a paid account, whose limit counts the period.
 
 ## Exit codes
 
@@ -213,7 +292,7 @@ The `usage` module reads these metrics in one GraphQL request for each account. 
 | `security status`, `security diff` | every zone in sync or not managed | a zone has drift or legacy rules | an error, such as an API failure or a bad data file |
 | `security apply`, `security restore` | every zone succeeded or was declined | not used | a zone failed (limit, API error, read-back mismatch), a missing token, or a usage error |
 | `test-alert` | the channel accepted the message | the delivery failed | no channel is configured, the database is missing, or a usage error |
-| `usage check` | every read worked | a read failed, such as a GraphQL error or a missing token | the database is missing, an unknown account ID, or a usage error |
+| `usage check` | every read worked | a read failed, such as a GraphQL error, a failed request for one product, or a missing token | the database is missing, an unknown account ID, or a usage error |
 | `security tui` | quit, and no write failed | not used | a write failed, or stdin is not a terminal |
 | every other command | done | not used | an error, a refusal, or a usage error |
 
@@ -223,9 +302,9 @@ Flarealoy reads Cloudflare API tokens from environment variables only, and never
 
 | Variable | Used by |
 |----------|---------|
-| `CLOUDFLARE_API_TOKEN` | The read token: `security add`, `status`, `diff`, the dry runs of `apply` and `restore`, the TUI, the `security.diff` job, and `usage check`. When only `CLOUDFLARE_WRITE_TOKEN` is set, reads use that one. |
+| `CLOUDFLARE_API_TOKEN` | The read token: `security add`, `status`, `diff`, the dry runs of `apply` and `restore`, the TUI, the `security.diff` job, `usage check`, and the `usage.check` job (the usage and the plan detection). When only `CLOUDFLARE_WRITE_TOKEN` is set, reads use that one. |
 | `CLOUDFLARE_WRITE_TOKEN` | The write token: `security apply --write`, `security restore --write`, and the TUI write keys. Without it they refuse, for example with `security apply --write needs CLOUDFLARE_WRITE_TOKEN`. |
-| The variable an account names with `--token-env` | The read token for that account, when the main read token cannot see it. Flarealoy stores the variable name, never the token. `usage check` reads it for that account. The security commands and the `security.diff` job use `CLOUDFLARE_API_TOKEN`. On the server, the variable also reaches the container only when you add it to the compose `environment:` block. |
+| The variable an account names with `--token-env` | The read token for that account, when the main read token cannot see it. Flarealoy stores the variable name, never the token. `usage check` and the `usage.check` job read it for that account, so this token needs the two account permissions of the read token too. The security commands and the `security.diff` job use `CLOUDFLARE_API_TOKEN`. On the server, the variable also reaches the container only when you add it to the compose `environment:` block. |
 
 On the server, set both tokens as environment values in Dokploy. Make each one a user token scoped to the zones you manage:
 
@@ -237,7 +316,8 @@ On the server, set both tokens as environment values in Dokploy. Make each one a
 | Single Redirect (Dynamic URL Redirects) | Read | Edit | the redirect rules phase |
 | Zone Settings | Read | Edit | `always_use_https` and Browser Integrity Check |
 | Bot Management | Read | Edit | Bot Fight Mode |
-| Account Analytics (account permission) | Read | not needed | `usage check`: the GraphQL Analytics usage of each account |
+| Account Analytics (account permission) | Read | not needed | `usage check` and `usage.check`: the GraphQL Analytics usage of each account |
+| Billing (account permission) | Read | not needed | `usage.check`: the plan detection, which reads the subscriptions of each account. Without it, the read answers 403, the account keeps its stored plan, and the job sends a `plan reads fail` alert. |
 
 The exact rulesets permission for a zone-level phase read is not yet checked against a live zone. If a read fails with a 403, the error names the phase; add the matching rulesets permission.
 
@@ -250,6 +330,8 @@ Flarealoy sends every alert through one channel, and sends each alert once: it r
 | `FLAREALOY_NTFY_TOPIC` | The ntfy topic. Setting it turns on the ntfy channel. On the public ntfy.sh server, anyone who knows the topic can read it, so pick a long random name. |
 | `FLAREALOY_NTFY_URL` | The ntfy server. Default: `https://ntfy.sh`. |
 | `FLAREALOY_NTFY_TOKEN` | An access token for a protected topic (optional). Flarealoy sends it as a Bearer token and never writes it to a file. |
+
+The `usage.check` job sends the plan limit alerts and the plan alerts that [Usage metrics](#usage-metrics) lists.
 
 Run `flarealoy test-alert` after `flarealoy init` to send one test message.
 
@@ -285,6 +367,41 @@ SQL
 
 Node prints an `ExperimentalWarning` for `node:sqlite`; that is expected. Then deploy the previous image in Dokploy.
 
+## Roll back the paid usage change
+
+The paid usage change ([plan 0008](docs/plans/0008-plan-paid-usage-2026-12-05.md)) migrates the database to core schema version 6 and usage schema version 2:
+
+- Core migration 6 adds six columns to `core_accounts`: `plan_source`, `detected_plan`, `period_start`, `period_end`, `plan_checked_at` and `plan_error`.
+- Usage migration 2 adds the column `kind` (`day` or `period`) to `usage_samples`, and the job writes period samples and samples with `limit_value` 0 (no limit).
+
+A build from before this change refuses the migrated file with `the database schema is newer than this flarealoy; upgrade flarealoy`, so deploying the previous image is not enough. The deploy of this change copies `/data/flarealoy.sqlite` first. To go back, do one of these two steps:
+
+1. Restore that copy of `/data/flarealoy.sqlite`, or the Dokploy volume backup from before the deploy. This loses every write after the copy.
+2. Or undo the two migrations with the SQL below, then deploy the previous image. This keeps the accounts, the security data and the day samples of free accounts written after the deploy.
+
+For step 2, stop the `flarealoy` service in Dokploy first, so no job writes during the change. Then run this on the server. It uses the same one-off container as the usage module rollback above, and runs the SQL in one transaction:
+
+```sh
+c=$(docker ps -aqf label=com.docker.compose.service=flarealoy)
+docker run --rm -i --volumes-from "$c" "$(docker inspect -f '{{.Config.Image}}' "$c")" \
+  node -e 'const { DatabaseSync } = require("node:sqlite"); const db = new DatabaseSync(process.env.FLAREALOY_DB); db.exec(require("node:fs").readFileSync(0, "utf8")); db.close();' <<'SQL'
+BEGIN IMMEDIATE;
+ALTER TABLE core_accounts DROP COLUMN plan_source;
+ALTER TABLE core_accounts DROP COLUMN detected_plan;
+ALTER TABLE core_accounts DROP COLUMN period_start;
+ALTER TABLE core_accounts DROP COLUMN period_end;
+ALTER TABLE core_accounts DROP COLUMN plan_checked_at;
+ALTER TABLE core_accounts DROP COLUMN plan_error;
+DELETE FROM usage_samples WHERE kind = 'period' OR limit_value = 0;
+ALTER TABLE usage_samples DROP COLUMN kind;
+UPDATE meta SET value = '5' WHERE key = 'schema_version.core';
+UPDATE meta SET value = '1' WHERE key = 'schema_version.usage';
+COMMIT;
+SQL
+```
+
+The SQL drops the six `core_accounts` columns, deletes the period samples and the samples with no limit, drops `usage_samples.kind`, and sets `schema_version.core` back to 5 and `schema_version.usage` back to 1. The usage part is the same as `USAGE_PERIOD_ROLLBACK_SQL` in `src/modules/usage/core/store-sql.ts`. Each account keeps its `plan` column, so an account that detection set to `paid` stays `paid`, and the previous build checks a paid account only for the metrics with a limit override. Then deploy the previous image in Dokploy.
+
 ## What the baseline covers
 
 - Block requests to non-standard edge ports.
@@ -309,6 +426,8 @@ This repo holds code and a generic default baseline. Your accounts, zone invento
 - [docs/plans/0004-plan-flarealoy-migration-2026-11-25.md](docs/plans/0004-plan-flarealoy-migration-2026-11-25.md): the move from flarewall to Flarealoy, the server and the alerts.
 - [docs/plans/0005-plan-usage-module-2026-12-01.md](docs/plans/0005-plan-usage-module-2026-12-01.md): the usage module and its plan limit alerts.
 - [docs/plans/0006-plan-web-monitor-2026-12-01.md](docs/plans/0006-plan-web-monitor-2026-12-01.md): the web monitor page.
+- [docs/plans/0007-plan-web-monitor-redesign-2026-12-01.md](docs/plans/0007-plan-web-monitor-redesign-2026-12-01.md): the web monitor redesign.
+- [docs/plans/0008-plan-paid-usage-2026-12-05.md](docs/plans/0008-plan-paid-usage-2026-12-05.md): the plan detection and the Workers Paid, D1, Durable Objects and Queues usage.
 
 ## Stack
 

@@ -263,7 +263,12 @@ describe('core_zones', () => {
       // A pending revision is not current, and a broken zone_id gets no row.
       await oldStore.addRevision({ kind: 'inventory', zone: 'example.com', status: 'pending', text: INVENTORY, author: 'skill' });
       await putInventory(oldStore, 'example.edu', 'version: 1\nzone: example.edu\nzone_id: nope\n');
-      old.exec(`DROP TABLE core_zones; UPDATE meta SET value = '4' WHERE key = 'schema_version.core'`);
+      // Core migration 6 (the plan columns of core_accounts) also comes after version 4.
+      old.exec(`DROP TABLE core_zones;
+        ALTER TABLE core_accounts DROP COLUMN plan_source; ALTER TABLE core_accounts DROP COLUMN detected_plan;
+        ALTER TABLE core_accounts DROP COLUMN period_start; ALTER TABLE core_accounts DROP COLUMN period_end;
+        ALTER TABLE core_accounts DROP COLUMN plan_checked_at; ALTER TABLE core_accounts DROP COLUMN plan_error;
+        UPDATE meta SET value = '4' WHERE key = 'schema_version.core'`);
       old.close();
 
       const db5 = openDatabase(path);
@@ -272,7 +277,7 @@ describe('core_zones', () => {
           ['example.net', ZONE_ID, ''],
           ['example.org', OTHER_ID, ''],
         ]);
-        expect((db5.prepare(`SELECT value FROM meta WHERE key = 'schema_version.core'`).get() as { value: string }).value).toBe('5');
+        expect((db5.prepare(`SELECT value FROM meta WHERE key = 'schema_version.core'`).get() as { value: string }).value).toBe('6');
       } finally {
         db5.close();
       }

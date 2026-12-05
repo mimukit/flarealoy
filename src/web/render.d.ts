@@ -1,7 +1,7 @@
 // Types of render.js, the page renderer the server and the browser share.
 import type { Overview } from '../core/overview.js';
 import type { ZoneView } from '../modules/security/core/overview.js';
-import type { UsageAccountView } from '../modules/usage/core/overview.js';
+import type { UsageAccountView, UsageMetricView } from '../modules/usage/core/overview.js';
 
 /**
  * The page a URL shows: the overview, one account, the service, or a not-found page. The account
@@ -9,7 +9,7 @@ import type { UsageAccountView } from '../modules/usage/core/overview.js';
  */
 export type PageView = { page: 'overview' } | { page: 'account'; accountId: string; tab?: string | undefined; range?: string | undefined } | { page: 'service' } | { page: 'not-found' };
 
-export type AccountTab = 'usage' | 'zones' | 'alerts';
+export type AccountTab = 'usage' | 'zones' | 'alerts' | 'settings';
 export type AccountRange = 'today' | '7d' | '30d' | '90d';
 
 /** The CSS tone of a state: green, yellow, red, or grey for no verdict. */
@@ -22,6 +22,13 @@ export function escapeHtml(value: unknown): string;
 export function formatNumber(n: number): string;
 export function formatTime(iso: string, today: string): string;
 export function formatDuration(seconds: number): string;
+/** Seconds as "21d 9h" from one day on, else as formatDuration. */
+export function formatResetsIn(seconds: number): string;
+/** 2400000 -> "2.4M". */
+export function formatCompact(n: number): string;
+export function formatBytes(bytes: number): string;
+export function formatAmount(metric: Pick<UsageMetricView, 'unit'>, n: number): string;
+export function formatCost(usd: number): string;
 export function updatedText(overview: Overview): string;
 export function serviceState(overview: Overview): ServiceTone;
 export function serviceStateText(overview: Overview): string;
@@ -31,6 +38,10 @@ export function findAccount(overview: Overview, accountId: string): UsageAccount
 export function pageTitle(overview: Overview, view: PageView): string;
 /** The metric columns of the Accounts table, in METRICS order. */
 export const OVERVIEW_METRICS: readonly { metric: string; name: string; icon: string }[];
+/** The metric of the Other column: the highest percent among the metrics with no column of their own. */
+export function otherMetric(account: UsageAccountView): UsageMetricView | undefined;
+/** True when the plan of an auto account waits for the next usage.check run. */
+export function planPending(account: UsageAccountView): boolean;
 export function accountRowState(account: UsageAccountView, zones: readonly ZoneView[]): StateTone;
 export function renderOverviewPage(overview: Overview): string;
 export const ACCOUNT_TABS: readonly { id: AccountTab; name: string; icon: string }[];

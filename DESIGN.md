@@ -278,6 +278,35 @@ components:
     height: 8px
   meter-old:
     backgroundColor: "{colors.old}"
+  meter-name:
+    textColor: "{colors.muted}"
+  meter-name-dark:
+    textColor: "{colors.muted-dark}"
+  plan-pill:
+    backgroundColor: "{colors.surface-raised}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label-sm}"
+    rounded: "{rounded.md}"
+  plan-pill-dark:
+    backgroundColor: "{colors.surface-raised-dark}"
+    textColor: "{colors.on-surface-dark}"
+    typography: "{typography.label-sm}"
+    rounded: "{rounded.md}"
+  plan-option:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    rounded: "{rounded.md}"
+    height: 36px
+  plan-option-selected:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    rounded: "{rounded.md}"
+    height: 36px
+  plan-option-selected-dark:
+    backgroundColor: "{colors.surface-dark}"
+    textColor: "{colors.on-surface-dark}"
+    rounded: "{rounded.md}"
+    height: 36px
   meter-old-dark:
     backgroundColor: "{colors.old-dark}"
   divider:
@@ -297,7 +326,7 @@ The web monitor is a quiet operations screen for one owner. It answers three que
 The page has three page types:
 
 - Overview (`/`): the Accounts table under one filter box. Each account row carries its usage and the state of its zones; the zone list itself is on the account page.
-- Account page (`/account/<accountId>`): a header panel, a range picker, and the tabs Usage, Zones and Alerts.
+- Account page (`/account/<accountId>`): a header panel, a range picker (Usage tab only), and the tabs Usage, Zones, Alerts and Settings.
 - Service page (`/service`): the jobs table with Run now, and the recent alerts table.
 
 Every page shares one header: the brand, "Updated HH:MM UTC", the service status item, the theme toggle and Log out. The PIN screen is the only page without the header.
@@ -308,8 +337,8 @@ The data is dense and numeric, so the design uses neutral surfaces, one accent c
 
 The palette has three groups.
 
-- Neutrals: `background`, `surface`, `surface-raised`, `border`, `on-surface` and `muted`. They carry almost all of the page.
-- Accent: `primary` marks the chart line of the 90-day history. The primary button is neutral: `on-surface` with `background` text, so black on white in the dark theme. The active tab uses `on-surface` text on a `surface` block, as the `tab-active` token says. Do not use it for state.
+- Neutrals: `background`, `surface`, `surface-raised`, `border`, `on-surface` and `muted`. They carry almost all of the page, and the plan pill uses only them.
+- Accent: `primary` marks the chart line of the 90-day history. The primary button is neutral: `on-surface` with `background` text, so black on white in the dark theme. The active tab uses `on-surface` text on a `surface` block, as the `tab-active` token says. The selected option of the plan control takes the same look, plus an `on-surface` border and a checkmark. Do not use it for state.
 - State: `ok` (green), `warn` (yellow), `error` (red), `none` (grey, no verdict) and `old` (grey, data older than 30 minutes). Each state has a strong color for dots, meters and chart lines, a `-bg` and a `-text` color for badges.
 
 The state rules come from plan 0006 and do not change:
@@ -360,6 +389,9 @@ Tables:
 - The first column names the item, with a state dot before the name, and links to its detail page.
 - Number columns are right-aligned or left-aligned with tabular figures, never centered.
 - A percent column shows the number and a small meter of 8px height in the state color.
+- A total with no limit (Hyperdrive on Workers Paid) shows a compact total, such as `2.4M`, over `no limit` in `muted`, with no meter.
+- The Other column of the Accounts table holds the metrics that have no column of their own (Workers CPU time, D1, Durable Objects and Queues). It shows the one with the highest percent: its name in `meter-name` style (0.75rem, `muted`) over its percent and meter. With no such metric, it shows `no data`.
+- The Resets in column counts to the reset of the account's limits: the next 00:00 UTC on Free, the end of the billing period on Workers Paid. It shows `9h 28m` under one day and `21d 9h` from one day on.
 - A sortable column header has a sort icon, and a click sorts the table.
 - A row has a hover background of `surface-raised` on a device with a fine pointer.
 - On a narrow screen, a wide table scrolls sideways inside its panel, and the first column stays in place. The page itself never scrolls sideways.
@@ -382,10 +414,13 @@ The page has no shadows. Depth comes from the surface layers: `background` for t
 - Service status item: a state dot and the word "Service". Green when the last run of every job is ok, red when one failed. It links to `/service`.
 - Panel: `surface`, a 1px border, `lg` corners and `lg` padding.
 - Table: a header row in `table-header` style with an icon and a name for each column; body rows in `table-row` style, separated by a 1px border.
-- Tab bar: `surface-raised` with `xs` padding; the active tab is a `surface` block with `md` corners and the text in `on-surface`. Inactive tabs use `muted` text.
+- Tab bar: `surface-raised` with `xs` padding; the active tab is a `surface` block with `md` corners and the text in `on-surface`. Inactive tabs use `muted` text. The account page has four tabs: Usage, Zones, Alerts and Settings (a gear icon).
 - Badge: `label-sm` text on its `-bg` color, `sm` corners, one word or two ("In sync", "Drift", "Failed").
 - State dot: 8px, round, in the strong state color, always next to a text.
 - Meter: a native `<progress>` element, 8px high, `track` background, the fill in the state color, `old` when the data is old.
+- Plan pill: the word `Paid` or `Free` in `label-sm`, `on-surface` text on `surface-raised`, a 1px `border` line and `md` corners. The plan is a fact, not a state, so the pill is neutral and never takes a state color. It has one style in the Plan column of the overview and on the meta line of the account page. A plan set by hand looks the same; only the Settings tab shows the source.
+- Plan control: the Plan panel of the Settings tab. It holds a row of three buttons (Auto, Free, Paid) in `button` style, each at least 6rem wide. The choice in use has `aria-pressed="true"`, the look of the active tab (`on-surface` text on `surface`, an `on-surface` border with a 1px inset ring) and a checkmark icon before its name. It never uses `primary` or green. The buttons are disabled in the HTML and `src/web/app.js` turns them on, so a page without scripts shows the values read-only with a `<noscript>` line. A status line under the buttons shows a failed change in `muted`.
+- Facts list: a `<dl>` under the plan control, one line per fact, the term in bold with a colon (Cloudflare, Source, Period ends). The detection error shows under the Cloudflare fact in `error-text` at `body-sm` size, next to the words "not detected".
 - Button: `surface` with a border, 36px high, 44px on a touch screen. `button-small` (28px) is for Run now in a table row. `button-primary` is for the PIN form only.
 - PIN screen: a 360px `pin-card` in the middle of the page, on a dot grid of 20px that fades out toward the edges (the `--pin-dot` CSS variable). The card holds the logo mark (a shield with a flame, in `on-surface`), the brand, "Cloudflare monitor", the PIN label and field, and Unlock. An eye button in the field shows or hides the PIN; `src/web/pin.js` shows it, so a page without scripts has no dead button. The PIN screen uses no accent color and shows no service data, because it has no session.
 - Range picker: a button with a clock icon and the range name, which opens a list of the four ranges as links.
@@ -410,7 +445,7 @@ Don't:
 - Don't add a card per metric or a chart per metric to the overview.
 - Don't use `primary` for a state, or a state color for decoration.
 - Don't use the strong state colors as text on a panel.
-- Don't add a write action except Run now. Apply, restore and account edits stay in the CLI.
+- Don't add a write action except Run now and the plan control of the Settings tab, which writes the flarealoy database only, never Cloudflare. Apply, restore, limit overrides and the other account edits stay in the CLI.
 - Don't add inline scripts, style attributes or outside sources; the CSP is `default-src 'self'`.
 - Don't show a real account ID, zone name or client name in any committed file, snapshot or mockup.
 
@@ -422,4 +457,4 @@ Motion is minimal. Buttons change their background in 120ms with `ease-out`. Not
 
 The page has a light and a dark theme. With no stored choice, it follows `prefers-color-scheme`. The theme toggle stores the choice in `localStorage` and sets `data-theme` on the root element. Each color token with the suffix `-dark` is the value of the same role in the dark theme; the CSS variable names do not change between themes. Dark mode has the same contrast rules as light mode.
 
-_Extracted from `main`@`657a8a2` on 2026-12-01._
+_Extracted from `main`@`657a8a2` on 2026-12-01. Updated for plan 0008 (the plan pill, the Other column and the Settings tab) on 2026-12-05._

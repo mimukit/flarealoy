@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Overview } from '../../src/core/overview.js';
 import type { JobRun } from '../../src/core/scheduler.js';
 import { loadPageTemplate, renderRoute } from '../../src/node/page.js';
+import { accountStore } from '../../src/node/accounts-store.js';
+import { MEMORY, openDatabase } from '../../src/node/sqlite-store.js';
 import { startWebServer, webConfig, type JobRunner, type WebServer, type WebServerOptions } from '../../src/node/web.js';
 
 const PIN = '271828';
@@ -16,7 +18,11 @@ const T0 = Date.parse('2026-12-01T00:00:00.000Z');
 /** One account with one zone and one job, for the page routes. */
 const OVERVIEW: Overview = {
   generatedAt: '2026-12-01T00:00:00.000Z',
-  usage: { accounts: [{ accountId: 'acc-0001', label: 'example-shop', plan: 'free', state: 'none', metrics: [] }] },
+  usage: {
+    accounts: [
+      { accountId: 'acc-0001', label: 'example-shop', plan: 'free', planSource: 'auto', detectedPlan: null, planError: null, planCheckedAt: null, periodStart: null, periodEnd: null, resetsAt: null, state: 'none', metrics: [] },
+    ],
+  },
   security: {
     zones: [{ name: 'example.com', zoneId: 'zone-0001', accountId: 'acc-0001', account: 'example-shop', state: 'in sync', changes: 0, error: null, checkedAt: null, url: null }],
   },
@@ -284,6 +290,86 @@ describe('web server', () => {
       const res = await post(stopped, await stopped.session(), JSON.stringify({ job: 'usage.check' }));
       expect(res.status).toBe(503);
       expect(await res.json()).toEqual({ error: 'the service stopped before the run ended' });
+    });
+  });
+
+  // Plan 0008 phase 6: the plan control of the Settings tab.
+  describe('POST /api/account-plan', () => {
+    const ID = '0123456789abcdef0123456789abcdef';
+
+    function store() {
+      const db = openDatabase(MEMORY);
+      const accounts = accountStore(db);
+      accounts.add({ accountId: ID, label: 'example-shop', plan: 'free', tokenEnv: null });
+      accounts.planDetected(ID, { plan: 'paid', periodStart: '2026-11-23T00:00:00Z', periodEnd: '2026-12-23T00:00:00Z' }, '2026-11-30T10:00:00.000Z');
+      return { db, accounts };
+    }
+
+    const post = (s: Awaited<ReturnType<typeof start>>, cookie: string, body: string, headers: Record<string, string> = {}) =>
+      s.get('/api/account-plan', { method: 'POST', headers: { cookie, 'content-type': 'application/json', ...headers }, body });
+
+    it('sets the plan by hand for a session, writes core_accounts only, with one log line, never cached', async () => {
+      const { db, accounts } = store();
+      const s = await start({ accounts });
+      const cookie = await s.session();
+      const res = await post(s, cookie, JSON.stringify({ accountId: ID, plan: 'free' }), { origin: s.base });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(await res.json()).toEqual({ accountId: ID, plan: 'free', planSource: 'manual' });
+      expect(accounts.get(ID)).toMatchObject({ plan: 'free', planSource: 'manual', detectedPlan: 'paid', planCheckedAt: '2026-11-30T10:00:00.000Z' });
+      expect(s.out).toContain(`2026-12-01T00:00:00.000Z flarealoy web: plan of example-shop (${ID}): free (manual)`);
+      // Back to auto: the plan stays until the next detection, which the cleared check time marks.
+      const auto = await post(s, cookie, JSON.stringify({ accountId: ID, plan: 'auto' }));
+      expect(auto.status).toBe(200);
+      expect(await auto.json()).toEqual({ accountId: ID, plan: 'free', planSource: 'auto' });
+      expect(accounts.get(ID)).toMatchObject({ plan: 'free', planSource: 'auto', planCheckedAt: null });
+      expect(s.out).toContain(`2026-12-01T00:00:00.000Z flarealoy web: plan of example-shop (${ID}): auto`);
+      db.close();
+    });
+
+    it('gives 401 without a session and changes nothing', async () => {
+      const { db, accounts } = store();
+      const s = await start({ accounts });
+      const res = await post(s, '', JSON.stringify({ accountId: ID, plan: 'paid' }));
+      expect(res.status).toBe(401);
+      expect(accounts.get(ID)).toMatchObject({ plan: 'paid', planSource: 'auto' });
+      db.close();
+    });
+
+    it('refuses a request from another origin (403) and a form body (415)', async () => {
+      const { db, accounts } = store();
+      const s = await start({ accounts });
+      const cookie = await s.session();
+      expect((await post(s, cookie, JSON.stringify({ accountId: ID, plan: 'paid' }), { origin: 'https://evil.example.com' })).status).toBe(403);
+      expect((await post(s, cookie, `accountId=${ID}&plan=paid`, { 'content-type': 'application/x-www-form-urlencoded' })).status).toBe(415);
+      expect(accounts.get(ID)).toMatchObject({ plan: 'paid', planSource: 'auto' });
+      db.close();
+    });
+
+    it('gives 400 to a body that is not JSON, has no account ID or has a bad plan, and 404 to an unknown account', async () => {
+      const { db, accounts } = store();
+      const s = await start({ accounts });
+      const cookie = await s.session();
+      expect((await post(s, cookie, '{')).status).toBe(400);
+      expect((await post(s, cookie, JSON.stringify({ plan: 'paid' }))).status).toBe(400);
+      const bad = await post(s, cookie, JSON.stringify({ accountId: ID, plan: 'pro' }));
+      expect(bad.status).toBe(400);
+      expect(await bad.json()).toEqual({ error: 'the plan is auto, free or paid, got: pro' });
+      const unknown = await post(s, cookie, JSON.stringify({ accountId: 'fedcba9876543210fedcba9876543210', plan: 'paid' }));
+      expect(unknown.status).toBe(404);
+      expect(await unknown.json()).toEqual({ error: 'no account fedcba9876543210fedcba9876543210' });
+      expect(accounts.get(ID)).toMatchObject({ plan: 'paid', planSource: 'auto' });
+      expect(s.out.filter((l) => l.includes('plan of'))).toEqual([]);
+      db.close();
+    });
+
+    it('gives 404 when the server has no account store, and 405 to a GET', async () => {
+      const s = await start();
+      const cookie = await s.session();
+      expect((await post(s, cookie, JSON.stringify({ accountId: ID, plan: 'paid' }))).status).toBe(404);
+      const get = await s.get('/api/account-plan');
+      expect(get.status).toBe(405);
+      expect(get.headers.get('allow')).toBe('POST');
     });
   });
 

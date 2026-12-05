@@ -1,0 +1,41 @@
+{
+  "data": {
+    "viewer": {
+      "accounts": [
+        {
+          "hyperdrive_queries_day": [{ "count": 150000 }],
+          "hyperdrive_queries_min": [
+            { "count": 120, "dimensions": { "datetimeMinute": "2026-12-05T10:54:00Z" } }
+          ],
+          "hyperdrive_queries_period": [{ "count": 2500000 }],
+          "workers_requests_day": [{ "sum": { "requests": 62000 } }],
+          "workers_requests_min": [
+            { "sum": { "requests": 300 }, "dimensions": { "datetimeMinute": "2026-12-05T10:55:00Z" } },
+            { "sum": { "requests": 200 }, "dimensions": { "datetimeMinute": "2026-12-05T09:56:00Z" } },
+            { "sum": { "requests": 999 }, "dimensions": { "datetimeMinute": "2026-12-05T09:55:00Z" } }
+          ],
+          "workers_requests_period": [{ "sum": { "requests": 7000000 } }],
+          "kv_reads_day": [{ "sum": { "requests": 45000 } }],
+          "kv_reads_min": [],
+          "kv_reads_period": [{ "sum": { "requests": 900000 } }],
+          "kv_writes_day": [],
+          "kv_writes_min": [],
+          "kv_writes_period": [],
+          "kv_deletes_day": [],
+          "kv_deletes_min": [],
+          "kv_deletes_period": [],
+          "kv_lists_day": [],
+          "kv_lists_min": [],
+          "kv_lists_period": [],
+          "workers_cpu_day": [{ "sum": { "cpuTimeUs": 1234567 } }],
+          "workers_cpu_min": [
+            { "sum": { "cpuTimeUs": 60400 }, "dimensions": { "datetimeMinute": "2026-12-05T10:55:00Z" } },
+            { "sum": { "cpuTimeUs": 40000 }, "dimensions": { "datetimeMinute": "2026-12-05T10:20:00Z" } }
+          ],
+          "workers_cpu_period": [{ "sum": { "cpuTimeUs": 872247803 } }]
+        }
+      ]
+    }
+  },
+  "errors": null
+}

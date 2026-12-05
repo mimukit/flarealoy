@@ -34,6 +34,45 @@ export function formatDuration(seconds) {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
+/** Seconds from one day on as "21d 9h", the time to the end of a billing period; else formatDuration. */
+export function formatResetsIn(seconds) {
+  if (seconds < 86_400) return formatDuration(seconds);
+  return `${Math.floor(seconds / 86_400)}d ${Math.floor((seconds % 86_400) / 3600)}h`;
+}
+
+/** 2400000 -> "2.4M", for a total with no limit in a narrow table cell. */
+export function formatCompact(n) {
+  const short = (x) => (x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10));
+  if (n >= 1e9) return `${short(n / 1e9)}B`;
+  if (n >= 1e6) return `${short(n / 1e6)}M`;
+  if (n >= 1e3) return `${short(n / 1e3)}k`;
+  return String(n);
+}
+
+/**
+ * A size in bytes in 10^3 steps: "999 bytes", "73.7 kB", "12.5 MB", "5.00 GB". A copy of
+ * formatBytes in src/modules/usage/core/evaluate.ts, because render.js has no import.
+ */
+export function formatBytes(bytes) {
+  if (bytes < 1000) return `${formatNumber(bytes)} bytes`;
+  if (bytes < 1e6) return `${(bytes / 1000).toFixed(1)} kB`;
+  if (bytes < 1e9) return `${(bytes / 1e6).toFixed(1)} MB`;
+  return `${formatNumber(Math.floor(bytes / 1e9))}.${String(Math.floor((bytes % 1e9) / 1e7)).padStart(2, '0')} GB`;
+}
+
+/** A number of a metric with its unit: "872,247 ms", "13,000 GB-s", "73.7 kB", or a plain count. */
+export function formatAmount(metric, n) {
+  if (metric.unit === 'bytes') return formatBytes(n);
+  return metric.unit === null || metric.unit === undefined ? formatNumber(n) : `${formatNumber(n)} ${metric.unit}`;
+}
+
+/** US dollars with cents: "$0.60"; "under $0.01" for a cost above 0 that rounds to 0. */
+export function formatCost(usd) {
+  if (usd > 0 && usd < 0.005) return 'under $0.01';
+  const cents = Math.round(usd * 100);
+  return `$${formatNumber(Math.floor(cents / 100))}.${String(cents % 100).padStart(2, '0')}`;
+}
+
 /** The text of the "Updated" line in the header. */
 export function updatedText(overview) {
   return `Updated ${formatTime(overview.generatedAt, overview.generatedAt)}`;
@@ -94,7 +133,25 @@ const ICONS = {
   job: icon('<rect x="1.5" y="4.5" width="13" height="9" rx="1.5"/><path d="M5.5 4.5v-2h5v2M1.5 8.5h13"/>'),
   pulse: icon('<path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/>'),
   play: icon('<path d="M4.5 2.5v11l9-5.5Z"/>'),
+  cpu: icon('<rect x="4" y="4" width="8" height="8" rx="1"/><path d="M6.5 1.5V4M9.5 1.5V4M6.5 12v2.5M9.5 12v2.5M1.5 6.5H4M1.5 9.5H4M12 6.5h2.5M12 9.5h2.5"/>'),
+  database: icon('<ellipse cx="8" cy="3.5" rx="5" ry="2"/><path d="M3 3.5v9c0 1.1 2.2 2 5 2s5-.9 5-2v-9"/><path d="M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>'),
+  cube: icon('<path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5Z"/><path d="M2 4.75 8 8l6-3.25M8 8v6.5"/>'),
+  queue: icon('<rect x="1.5" y="5" width="3.5" height="6" rx=".75"/><rect x="6.25" y="5" width="3.5" height="6" rx=".75"/><path d="M11 8h3.5M12.75 6.25 14.5 8l-1.75 1.75"/>'),
+  other: icon('<circle cx="3.5" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="12.5" cy="8" r="1"/>'),
+  gear: icon('<circle cx="8" cy="8" r="2.25"/><path d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.25 1.25M11.35 11.35l1.25 1.25M3.4 12.6l1.25-1.25M11.35 4.65l1.25-1.25"/>'),
+  check: '<svg class="icon icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m3 8.5 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+
+/** The icon of each product, by the start of its metric IDs, for the Usage tab. */
+const PRODUCT_ICONS = [
+  ['hyperdrive.', 'bolt'],
+  ['workers.cpu', 'cpu'],
+  ['workers.', 'workers'],
+  ['kv.', 'store'],
+  ['d1.', 'database'],
+  ['do.', 'cube'],
+  ['queues.', 'queue'],
+];
 
 /**
  * The metric columns of the Accounts table: the metric IDs of METRICS
@@ -109,6 +166,8 @@ export const OVERVIEW_METRICS = [
   { metric: 'kv.deletes', name: 'KV deletes', icon: 'store' },
   { metric: 'kv.lists', name: 'KV lists', icon: 'store' },
 ];
+
+const OVERVIEW_IDS = new Set(OVERVIEW_METRICS.map((column) => column.metric));
 
 /** The rank of each tone for the row state dot: the highest rank of an account wins. */
 const TONE_RANK = { none: 0, ok: 1, warn: 2, over: 3 };
@@ -136,14 +195,48 @@ function headerCell(name, iconName, sortType) {
   return `<th scope="col" data-sort-type="${sortType}"><button class="sort-button" type="button">${label}${ICONS.sort}<span class="visually-hidden">, sort</span></button></th>`;
 }
 
-function metricCell(account, column) {
-  const metric = account.metrics.find((item) => item.metric === column.metric);
-  if (metric === undefined || metric.limit === null || metric.percent === null) return '<td data-sort="-1"><span class="muted">no limit</span></td>';
-  if (metric.sampledAt === null) return '<td data-sort="-1"><span class="muted">no data</span></td>';
+/** The meter of a metric with a limit and data: its percent over a bar, and its name over both in the Other column. */
+function meter(metric, named) {
   const tone = metric.stale ? 'old' : metric.state;
   const old = metric.stale ? '<span class="visually-hidden"> (old data)</span>' : '';
-  const label = `${metric.label}: ${metric.percent}% of the limit${metric.stale ? ', old data' : ''}`;
-  return `<td class="meter-cell" data-sort="${metric.percent}"><span class="meter-value${metric.stale ? ' muted' : ''}">${metric.percent}%${old}</span><progress class="meter tone-${tone}" max="100" value="${Math.min(metric.percent, 100)}" aria-label="${escapeHtml(label)}">${metric.percent}%</progress></td>`;
+  const of = metric.kind === 'period' ? 'the included amount' : 'the limit';
+  const label = `${metric.label}: ${metric.percent}% of ${of}${metric.stale ? ', old data' : ''}`;
+  const name = named ? `<span class="meter-name">${escapeHtml(metric.label)}</span>` : '';
+  return `<td class="meter-cell" data-sort="${metric.percent}">${name}<span class="meter-value${metric.stale ? ' muted' : ''}">${metric.percent}%${old}</span><progress class="meter tone-${tone}" max="100" value="${Math.min(metric.percent, 100)}" aria-label="${escapeHtml(label)}">${metric.percent}%</progress></td>`;
+}
+
+function metricCell(account, column) {
+  const metric = account.metrics.find((item) => item.metric === column.metric);
+  if (metric === undefined) return '<td data-sort="-1"><span class="muted">no limit</span></td>';
+  if (metric.limit === null || metric.percent === null) {
+    // A total with no limit (Hyperdrive on Workers Paid): the total over "no limit".
+    if (metric.sampledAt === null) return '<td data-sort="-1"><span class="muted">no limit</span></td>';
+    return `<td data-sort="-1"><span class="meter-value">${escapeHtml(formatCompact(metric.used))}</span><span class="meter-note muted">no limit</span></td>`;
+  }
+  if (metric.sampledAt === null) return '<td data-sort="-1"><span class="muted">no data</span></td>';
+  return meter(metric, false);
+}
+
+/**
+ * The metric of the Other column: the highest percent among the metrics with a limit and data that
+ * have no column of their own (Workers CPU time on Paid, D1, Durable Objects, Queues). The first
+ * in METRICS order wins a tie. Undefined when none has data.
+ */
+export function otherMetric(account) {
+  return account.metrics
+    .filter((metric) => !OVERVIEW_IDS.has(metric.metric) && metric.limit !== null && metric.percent !== null && metric.sampledAt !== null)
+    .reduce((top, metric) => (top === undefined || metric.percent > top.percent ? metric : top), undefined);
+}
+
+function otherCell(account) {
+  const metric = otherMetric(account);
+  if (metric === undefined) return '<td data-sort="-1"><span class="muted">no data</span></td>';
+  return meter(metric, true);
+}
+
+/** The neutral plan pill: a fact, not a state, so it has no state color. */
+function planPill(plan) {
+  return `<span class="pill">${plan === 'paid' ? 'Paid' : 'Free'}</span>`;
 }
 
 /** The zone states that need action, with the color of their badge, in badge order. */
@@ -169,11 +262,15 @@ function securityCell(zones) {
   return `<td data-sort="${key}"><span class="security-count">${escapeHtml(plural(zones.length, 'zone', 'zones'))}</span><span class="security">${badges.join('')}${rest}</span></td>`;
 }
 
-/** Whole seconds from the overview time to the next 00:00 UTC, when the daily limits reset. */
-function resetsInSeconds(overview) {
+/**
+ * Whole seconds from the overview time to the reset of an account's limits: its resetsAt (the
+ * period end on Workers Paid), or the next 00:00 UTC when the document has none.
+ */
+function resetsInSeconds(overview, account) {
   const now = Date.parse(overview.generatedAt);
-  const midnight = Date.parse(`${overview.generatedAt.slice(0, 10)}T00:00:00Z`);
-  return Math.ceil((midnight + 86_400_000 - now) / 1000);
+  const midnight = Date.parse(`${overview.generatedAt.slice(0, 10)}T00:00:00Z`) + 86_400_000;
+  const reset = account?.resetsAt ? Date.parse(account.resetsAt) : midnight;
+  return Math.max(0, Math.ceil((reset - now) / 1000));
 }
 
 /** The newest data time of the metrics of an account, or null with no sample. */
@@ -198,10 +295,11 @@ function accountRow(overview, account, index) {
   const name = `<a class="account-link" href="${escapeHtml(href)}">${dot(state)}<span class="account-name">${escapeHtml(account.label)}</span><span class="visually-hidden"> (${ROW_STATE_TEXT[state]})</span></a>`;
   return `<tr data-index="${index}" data-filter="${escapeHtml(`${account.label} ${plan}`.toLowerCase())}">
 <td data-sort="${escapeHtml(account.label)}">${name}</td>
-<td>${plan}</td>
+<td>${planPill(account.plan)}</td>
 ${OVERVIEW_METRICS.map((column) => metricCell(account, column)).join('\n')}
+${otherCell(account)}
 ${securityCell(zones)}
-<td class="nowrap">${formatDuration(resetsInSeconds(overview))}</td>
+<td class="nowrap">${formatResetsIn(resetsInSeconds(overview, account))}</td>
 <td>${until === null ? '<span class="muted">—</span>' : wrappingTime(until, overview.generatedAt)}</td>
 </tr>`;
 }
@@ -212,6 +310,7 @@ function accountsTable(overview) {
     headerCell('Account', 'account', 'text'),
     headerCell('Plan', 'plan'),
     ...OVERVIEW_METRICS.map((column) => headerCell(column.name, column.icon, 'number')),
+    headerCell('Other', 'other', 'number'),
     headerCell('Security', 'security', 'number'),
     headerCell('Resets in', 'resets'),
     headerCell('Data until', 'until'),
@@ -335,10 +434,6 @@ function pageHead(title, facts, aside = '', below = '') {
 </section>`;
 }
 
-function planText(plan) {
-  return `${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan`;
-}
-
 // The account page
 
 /** The tabs of the account page, in tab bar order; the first is the default. */
@@ -346,6 +441,7 @@ export const ACCOUNT_TABS = [
   { id: 'usage', name: 'Usage', icon: 'usage' },
   { id: 'zones', name: 'Zones', icon: 'account' },
   { id: 'alerts', name: 'Alerts', icon: 'bell' },
+  { id: 'settings', name: 'Settings', icon: 'gear' },
 ];
 
 /** The ranges of the range picker, in list order; the first is the default. `days` is null for today. */
@@ -413,9 +509,9 @@ ${links.join('\n')}
 </nav>`;
 }
 
-/** The icon of a metric, from its column of the Accounts table. */
+/** The icon of a metric: the icon of its product. */
 function metricIcon(metricId) {
-  return ICONS[OVERVIEW_METRICS.find((column) => column.metric === metricId)?.icon ?? 'usage'];
+  return ICONS[PRODUCT_ICONS.find(([prefix]) => metricId.startsWith(prefix))?.[1] ?? 'usage'];
 }
 
 /** The badge of a metric on the Usage tab: its usage state, or old data, or no data. */
@@ -425,17 +521,28 @@ function metricBadge(metric) {
   return badge(metric.state, USAGE_LABELS[metric.state]);
 }
 
+/**
+ * The line under a metric name on the Usage tab. Free: today's total against the limit. Workers
+ * Paid: the period total against the included amount, and the estimated overage cost above $0; a
+ * storage gauge is the newest size, with the cost of one month at that size.
+ */
 function metricSubtitle(metric) {
-  if (metric.sampledAt === null) return metric.limit === null ? 'no data yet · no limit' : `no data yet · limit ${formatNumber(metric.limit)}`;
-  if (metric.limit === null || metric.percent === null) return `${formatNumber(metric.used)} · no limit`;
-  return `${formatNumber(metric.used)} / ${formatNumber(metric.limit)} (${metric.percent}%)`;
+  const amount = (n) => formatAmount(metric, n);
+  const period = metric.kind === 'period';
+  const included = period ? ' included' : '';
+  if (metric.sampledAt === null) return metric.limit === null ? 'no data yet · no limit' : `no data yet · limit ${amount(metric.limit)}${included}`;
+  const prefix = period && !metric.gauge ? 'This period ' : '';
+  if (metric.limit === null || metric.percent === null) return `${prefix}${amount(metric.used)} · no limit`;
+  const cost = metric.cost === null || metric.cost <= 0 ? '' : metric.gauge ? ` · estimated ${formatCost(metric.cost)} a month` : ` · estimated overage ${formatCost(metric.cost)}`;
+  return `${prefix}${amount(metric.used)} / ${amount(metric.limit)}${included} (${metric.percent}%)${cost}`;
 }
 
 /** The chart of a metric: an empty element that app.js fills with uPlot. */
 function metricChart(metric, accountIndex, metricIndex, range) {
   if (metric.sampledAt === null) return empty('No data yet: usage.check has no sample of this metric.');
   const days = ACCOUNT_RANGES.find((item) => item.id === range)?.days ?? null;
-  const limit = metric.limit === null ? '' : ' and the limit';
+  // A period limit is not a day limit, so the day charts of Workers Paid draw no limit line.
+  const limit = metric.limit === null || metric.kind === 'period' ? '' : ' and the limit';
   if (days === null) {
     const label = `${metric.label} today by hour UTC, with the last 7 days${limit}`;
     return `<div class="chart" data-chart="today" data-account="${accountIndex}" data-metric="${metricIndex}" role="img" aria-label="${escapeHtml(label)}"></div>`;
@@ -540,6 +647,63 @@ ${body}
 </section>`;
 }
 
+/** The choices of the plan control, in order: auto follows Cloudflare, free and paid are set by hand. */
+const PLAN_CHOICES = [
+  { id: 'auto', name: 'Auto' },
+  { id: 'free', name: 'Free' },
+  { id: 'paid', name: 'Paid' },
+];
+
+/**
+ * True when the plan of an auto account waits for the next usage.check run: after a change from
+ * manual to auto (which clears the check time), or before the first detection that worked.
+ */
+export function planPending(account) {
+  return account.planSource === 'auto' && (account.planCheckedAt === null || account.detectedPlan === null);
+}
+
+/** An ISO time as "2026-12-23 00:00 UTC". */
+function fullTime(iso) {
+  return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+}
+
+/**
+ * The Settings tab: the plan control (Auto, Free, Paid), the plan Cloudflare reports, the source
+ * and the period end. The buttons are disabled in the HTML and app.js turns them on, so a page
+ * without scripts shows the values read-only. A click sends POST /api/account-plan, which changes
+ * flarealoy's database only, never the Cloudflare subscription.
+ */
+function settingsTab(account) {
+  const chosen = account.planSource === 'auto' ? 'auto' : account.plan;
+  const buttons = PLAN_CHOICES.map((choice) => {
+    const pressed = choice.id === chosen;
+    return `<button class="button plan-option" type="button" data-plan-choice="${choice.id}" data-account-id="${escapeHtml(account.accountId)}" aria-pressed="${pressed}" disabled>${pressed ? ICONS.check : ''}<span>${choice.name}</span></button>`;
+  });
+  const detected =
+    account.planError !== null && account.planError !== undefined
+      ? `<span class="muted">not detected</span> <span class="plan-error">${escapeHtml(account.planError)}</span>`
+      : account.detectedPlan === null || account.detectedPlan === undefined
+        ? '<span class="muted">not detected</span>'
+        : account.detectedPlan === 'paid' ? 'Paid' : 'Free';
+  const source = account.planSource === 'manual' ? 'Manual, set by hand' : 'Auto, follows Cloudflare';
+  const periodEnd = account.periodEnd ? escapeHtml(fullTime(account.periodEnd)) : '<span class="muted">none known</span>';
+  const pending = planPending(account) ? '\n<p class="plan-note">Detects on the next check. usage.check reads the plan from Cloudflare.</p>' : '';
+  return `<section class="panel" aria-labelledby="plan-title">
+<div class="panel-head-text"><h2 id="plan-title" class="panel-title">Plan</h2>
+<p class="panel-subtitle">The plan sets the usage limits. Flarealoy never changes the plan in Cloudflare.</p></div>
+<div class="plan-choice" role="group" aria-labelledby="plan-title">
+${buttons.join('\n')}
+</div>
+<noscript><p class="empty">Turn on scripts to change the plan.</p></noscript>
+<p id="plan-status" class="plan-status" role="status"></p>${pending}
+<dl class="facts">
+<div><dt>Cloudflare</dt><dd>${detected}</dd></div>
+<div><dt>Source</dt><dd>${source}</dd></div>
+<div><dt>Period ends</dt><dd>${periodEnd}</dd></div>
+</dl>
+</section>`;
+}
+
 /** The sent alerts the overview holds (ALERT_COUNT of src/core/overview.ts). */
 const ALERT_COUNT = 20;
 
@@ -557,13 +721,14 @@ export function renderAccountPage(overview, accountId, tabValue, rangeValue) {
   const until = dataUntil(account);
   const facts = [
     `${dot(accountRowState(account, zones))}${escapeHtml(accountStateText(account, zones))}`,
-    escapeHtml(planText(account.plan)),
+    planPill(account.plan),
     escapeHtml(plural(zones.length, 'zone', 'zones')),
-    `Resets in ${escapeHtml(formatDuration(resetsInSeconds(overview)))}`,
+    `Resets in ${escapeHtml(formatResetsIn(resetsInSeconds(overview, account)))}`,
     until === null ? '<span class="muted">No data yet</span>' : `<span class="muted">Data until ${escapeHtml(formatTime(until, overview.generatedAt))}</span>`,
   ];
   const head = pageHead(account.label, facts, tab === 'usage' ? rangePicker(range) : '', tabBar(tab, range));
-  const body = tab === 'zones' ? zonesTab(overview, account, zones) : tab === 'alerts' ? alertsTab(overview, account) : usageTab(overview, account, range);
+  const body =
+    tab === 'zones' ? zonesTab(overview, account, zones) : tab === 'alerts' ? alertsTab(overview, account) : tab === 'settings' ? settingsTab(account) : usageTab(overview, account, range);
   return `${head}\n${body}`;
 }
 

@@ -916,6 +916,40 @@ a.brand {
   color: var(--old);
 }
 
+/* The Other column: the name of the metric over its percent and meter. A total with no limit
+   (Hyperdrive on Workers Paid) shows its total over "no limit". */
+
+.meter-name {
+  display: block;
+  max-width: 7rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.meter-note {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+/* The plan pill: a fact, not a state, so it is neutral (surface-raised with a border) and never
+   takes a state color. The same pill shows in the Plan column and on the account meta line. */
+
+.pill {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  white-space: nowrap;
+}
+
 /* Charts: app.js draws uPlot into each empty .chart element, 160px high (CHART_HEIGHT). */
 
 .chart {
@@ -1105,8 +1139,12 @@ a.brand {
     left: 0;
   }
 
+  /* Four tabs do not fit side by side at phone width, so each tab puts its icon over its name. */
   .tab {
-    padding: 0 0.5rem;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.3rem 0.25rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -1129,4 +1167,72 @@ a.brand {
   .tab {
     transition: none;
   }
+}
+
+/* The Settings tab: the plan control, a row of buttons. The choice in use takes the look of the
+   active tab (on-surface text and border on surface) and a checkmark, so it never reads as a
+   state color. The buttons are disabled until app.js runs. */
+
+.plan-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.plan-option {
+  min-width: 6rem;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.plan-option[aria-pressed="true"] {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.plan-option:disabled {
+  cursor: default;
+}
+
+.plan-status:empty {
+  display: none;
+}
+
+.plan-status,
+.plan-note {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.facts {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.facts dt {
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.facts dt::after {
+  content: ":";
+}
+
+.plan-error {
+  display: block;
+  width: 100%;
+  color: var(--over-text);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
 }

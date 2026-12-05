@@ -16,7 +16,7 @@ export interface SqliteSampleStore extends SampleStore {
 export function sqliteSampleStore(db: DatabaseSync): SqliteSampleStore {
   return {
     add(sample: UsageSample): void {
-      db.prepare(SAMPLE_SQL.insert).run(sample.accountId, sample.metric, sample.day, sample.sampledAt, sample.dataUntil, sample.used, sample.limitValue);
+      db.prepare(SAMPLE_SQL.insert).run(sample.accountId, sample.metric, sample.day, sample.sampledAt, sample.dataUntil, sample.used, sample.limitValue, sample.kind ?? 'day');
     },
     lastDay(accountId: string, metric: string): string | undefined {
       const row = db.prepare(SAMPLE_SQL.lastDay).get(accountId, metric) as Row | undefined;

@@ -1,0 +1,175 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the Other column > renders the Other cell at 0% 1`] = `"<td class="meter-cell" data-sort="0"><span class="meter-name">D1 rows read</span><span class="meter-value">0%</span><progress class="meter tone-ok" max="100" value="0" aria-label="D1 rows read: 0% of the limit">0%</progress></td>"`;
+
+exports[`the Other column > renders the Other cell at 75% 1`] = `"<td class="meter-cell" data-sort="75"><span class="meter-name">D1 storage</span><span class="meter-value">75%</span><progress class="meter tone-warn" max="100" value="75" aria-label="D1 storage: 75% of the limit">75%</progress></td>"`;
+
+exports[`the Other column > renders the Other cell at 100% 1`] = `"<td class="meter-cell" data-sort="100"><span class="meter-name">Queues operations</span><span class="meter-value">100%</span><progress class="meter tone-over" max="100" value="100" aria-label="Queues operations: 100% of the limit">100%</progress></td>"`;
+
+exports[`the Settings tab > renders the Settings tab after a change to auto, before the next check 1`] = `
+"<section class="panel" aria-labelledby="plan-title">
+<div class="panel-head-text"><h2 id="plan-title" class="panel-title">Plan</h2>
+<p class="panel-subtitle">The plan sets the usage limits. Flarealoy never changes the plan in Cloudflare.</p></div>
+<div class="plan-choice" role="group" aria-labelledby="plan-title">
+<button class="button plan-option" type="button" data-plan-choice="auto" data-account-id="acc-pending" aria-pressed="true" disabled><svg class="icon icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m3 8.5 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Auto</span></button>
+<button class="button plan-option" type="button" data-plan-choice="free" data-account-id="acc-pending" aria-pressed="false" disabled><span>Free</span></button>
+<button class="button plan-option" type="button" data-plan-choice="paid" data-account-id="acc-pending" aria-pressed="false" disabled><span>Paid</span></button>
+</div>
+<noscript><p class="empty">Turn on scripts to change the plan.</p></noscript>
+<p id="plan-status" class="plan-status" role="status"></p>
+<p class="plan-note">Detects on the next check. usage.check reads the plan from Cloudflare.</p>
+<dl class="facts">
+<div><dt>Cloudflare</dt><dd>Paid</dd></div>
+<div><dt>Source</dt><dd>Auto, follows Cloudflare</dd></div>
+<div><dt>Period ends</dt><dd>2026-12-23 00:00 UTC</dd></div>
+</dl>
+</section>"
+`;
+
+exports[`the Settings tab > renders the Settings tab of a detected paid account (source auto) 1`] = `
+"<section class="panel" aria-labelledby="plan-title">
+<div class="panel-head-text"><h2 id="plan-title" class="panel-title">Plan</h2>
+<p class="panel-subtitle">The plan sets the usage limits. Flarealoy never changes the plan in Cloudflare.</p></div>
+<div class="plan-choice" role="group" aria-labelledby="plan-title">
+<button class="button plan-option" type="button" data-plan-choice="auto" data-account-id="acc-detected" aria-pressed="true" disabled><svg class="icon icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m3 8.5 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Auto</span></button>
+<button class="button plan-option" type="button" data-plan-choice="free" data-account-id="acc-detected" aria-pressed="false" disabled><span>Free</span></button>
+<button class="button plan-option" type="button" data-plan-choice="paid" data-account-id="acc-detected" aria-pressed="false" disabled><span>Paid</span></button>
+</div>
+<noscript><p class="empty">Turn on scripts to change the plan.</p></noscript>
+<p id="plan-status" class="plan-status" role="status"></p>
+<dl class="facts">
+<div><dt>Cloudflare</dt><dd>Paid</dd></div>
+<div><dt>Source</dt><dd>Auto, follows Cloudflare</dd></div>
+<div><dt>Period ends</dt><dd>2026-12-23 00:00 UTC</dd></div>
+</dl>
+</section>"
+`;
+
+exports[`the Settings tab > renders the Settings tab of a manual paid account (source manual) 1`] = `
+"<section class="panel" aria-labelledby="plan-title">
+<div class="panel-head-text"><h2 id="plan-title" class="panel-title">Plan</h2>
+<p class="panel-subtitle">The plan sets the usage limits. Flarealoy never changes the plan in Cloudflare.</p></div>
+<div class="plan-choice" role="group" aria-labelledby="plan-title">
+<button class="button plan-option" type="button" data-plan-choice="auto" data-account-id="acc-manual" aria-pressed="false" disabled><span>Auto</span></button>
+<button class="button plan-option" type="button" data-plan-choice="free" data-account-id="acc-manual" aria-pressed="false" disabled><span>Free</span></button>
+<button class="button plan-option" type="button" data-plan-choice="paid" data-account-id="acc-manual" aria-pressed="true" disabled><svg class="icon icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m3 8.5 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Paid</span></button>
+</div>
+<noscript><p class="empty">Turn on scripts to change the plan.</p></noscript>
+<p id="plan-status" class="plan-status" role="status"></p>
+<dl class="facts">
+<div><dt>Cloudflare</dt><dd>Free</dd></div>
+<div><dt>Source</dt><dd>Manual, set by hand</dd></div>
+<div><dt>Period ends</dt><dd><span class="muted">none known</span></dd></div>
+</dl>
+</section>"
+`;
+
+exports[`the Settings tab > renders the Settings tab of an account with a detection error 1`] = `
+"<section class="panel" aria-labelledby="plan-title">
+<div class="panel-head-text"><h2 id="plan-title" class="panel-title">Plan</h2>
+<p class="panel-subtitle">The plan sets the usage limits. Flarealoy never changes the plan in Cloudflare.</p></div>
+<div class="plan-choice" role="group" aria-labelledby="plan-title">
+<button class="button plan-option" type="button" data-plan-choice="auto" data-account-id="acc-failed" aria-pressed="true" disabled><svg class="icon icon-check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m3 8.5 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Auto</span></button>
+<button class="button plan-option" type="button" data-plan-choice="free" data-account-id="acc-failed" aria-pressed="false" disabled><span>Free</span></button>
+<button class="button plan-option" type="button" data-plan-choice="paid" data-account-id="acc-failed" aria-pressed="false" disabled><span>Paid</span></button>
+</div>
+<noscript><p class="empty">Turn on scripts to change the plan.</p></noscript>
+<p id="plan-status" class="plan-status" role="status"></p>
+<p class="plan-note">Detects on the next check. usage.check reads the plan from Cloudflare.</p>
+<dl class="facts">
+<div><dt>Cloudflare</dt><dd><span class="muted">not detected</span> <span class="plan-error">HTTP 403: Billing: Read is missing from the token</span></dd></div>
+<div><dt>Source</dt><dd>Auto, follows Cloudflare</dd></div>
+<div><dt>Period ends</dt><dd><span class="muted">none known</span></dd></div>
+</dl>
+</section>"
+`;
+
+exports[`the plan pill and the reset of each account > renders the overview row of a detected paid account 1`] = `
+"<tr data-index="1" data-filter="example-detected paid">
+<td data-sort="example-detected"><a class="account-link" href="/account/acc-detected"><span class="dot tone-over" aria-hidden="true"></span><span class="account-name">example-detected</span><span class="visually-hidden"> (error or over a limit)</span></a></td>
+<td><span class="pill">Paid</span></td>
+<td data-sort="-1"><span class="meter-value">2.4M</span><span class="meter-note muted">no limit</span></td>
+<td class="meter-cell" data-sort="120"><span class="meter-value">120%</span><progress class="meter tone-over" max="100" value="100" aria-label="Workers requests: 120% of the included amount">120%</progress></td>
+<td class="meter-cell" data-sort="28"><span class="meter-value">28%</span><progress class="meter tone-ok" max="100" value="28" aria-label="KV reads: 28% of the included amount">28%</progress></td>
+<td class="meter-cell" data-sort="31"><span class="meter-value">31%</span><progress class="meter tone-ok" max="100" value="31" aria-label="KV writes: 31% of the included amount">31%</progress></td>
+<td class="meter-cell" data-sort="12"><span class="meter-value">12%</span><progress class="meter tone-ok" max="100" value="12" aria-label="KV deletes: 12% of the included amount">12%</progress></td>
+<td class="meter-cell" data-sort="8"><span class="meter-value">8%</span><progress class="meter tone-ok" max="100" value="8" aria-label="KV lists: 8% of the included amount">8%</progress></td>
+<td class="meter-cell" data-sort="75"><span class="meter-name">D1 rows written</span><span class="meter-value">75%</span><progress class="meter tone-warn" max="100" value="75" aria-label="D1 rows written: 75% of the included amount">75%</progress></td>
+<td data-sort="-1"><span class="muted">no zones</span></td>
+<td class="nowrap">21d 9h</td>
+<td><span class="nowrap">14:30 UTC</span></td>
+</tr>"
+`;
+
+exports[`the plan pill and the reset of each account > renders the overview row of a free account 1`] = `
+"<tr data-index="0" data-filter="example-free free">
+<td data-sort="example-free"><a class="account-link" href="/account/acc-free"><span class="dot tone-ok" aria-hidden="true"></span><span class="account-name">example-free</span><span class="visually-hidden"> (all ok)</span></a></td>
+<td><span class="pill">Free</span></td>
+<td class="meter-cell" data-sort="30"><span class="meter-value">30%</span><progress class="meter tone-ok" max="100" value="30" aria-label="Hyperdrive queries: 30% of the limit">30%</progress></td>
+<td class="meter-cell" data-sort="24"><span class="meter-value">24%</span><progress class="meter tone-ok" max="100" value="24" aria-label="Workers requests: 24% of the limit">24%</progress></td>
+<td class="meter-cell" data-sort="17"><span class="meter-value">17%</span><progress class="meter tone-ok" max="100" value="17" aria-label="KV reads: 17% of the limit">17%</progress></td>
+<td class="meter-cell" data-sort="35"><span class="meter-value">35%</span><progress class="meter tone-ok" max="100" value="35" aria-label="KV writes: 35% of the limit">35%</progress></td>
+<td class="meter-cell" data-sort="12"><span class="meter-value">12%</span><progress class="meter tone-ok" max="100" value="12" aria-label="KV deletes: 12% of the limit">12%</progress></td>
+<td class="meter-cell" data-sort="4"><span class="meter-value">4%</span><progress class="meter tone-ok" max="100" value="4" aria-label="KV lists: 4% of the limit">4%</progress></td>
+<td data-sort="-1"><span class="muted">no data</span></td>
+<td data-sort="-1"><span class="muted">no zones</span></td>
+<td class="nowrap">9h 28m</td>
+<td><span class="nowrap">14:30 UTC</span></td>
+</tr>"
+`;
+
+exports[`the plan pill and the reset of each account > renders the overview row of a manual paid account 1`] = `
+"<tr data-index="2" data-filter="example-manual paid">
+<td data-sort="example-manual"><a class="account-link" href="/account/acc-manual"><span class="dot tone-over" aria-hidden="true"></span><span class="account-name">example-manual</span><span class="visually-hidden"> (error or over a limit)</span></a></td>
+<td><span class="pill">Paid</span></td>
+<td data-sort="-1"><span class="meter-value">2.4M</span><span class="meter-note muted">no limit</span></td>
+<td class="meter-cell" data-sort="120"><span class="meter-value">120%</span><progress class="meter tone-over" max="100" value="100" aria-label="Workers requests: 120% of the included amount">120%</progress></td>
+<td class="meter-cell" data-sort="28"><span class="meter-value">28%</span><progress class="meter tone-ok" max="100" value="28" aria-label="KV reads: 28% of the included amount">28%</progress></td>
+<td class="meter-cell" data-sort="31"><span class="meter-value">31%</span><progress class="meter tone-ok" max="100" value="31" aria-label="KV writes: 31% of the included amount">31%</progress></td>
+<td class="meter-cell" data-sort="12"><span class="meter-value">12%</span><progress class="meter tone-ok" max="100" value="12" aria-label="KV deletes: 12% of the included amount">12%</progress></td>
+<td class="meter-cell" data-sort="8"><span class="meter-value">8%</span><progress class="meter tone-ok" max="100" value="8" aria-label="KV lists: 8% of the included amount">8%</progress></td>
+<td class="meter-cell" data-sort="75"><span class="meter-name">D1 rows written</span><span class="meter-value">75%</span><progress class="meter tone-warn" max="100" value="75" aria-label="D1 rows written: 75% of the included amount">75%</progress></td>
+<td data-sort="-1"><span class="muted">no zones</span></td>
+<td class="nowrap">30d 9h</td>
+<td><span class="nowrap">14:30 UTC</span></td>
+</tr>"
+`;
+
+exports[`the plan pill and the reset of each account > renders the overview row of an account with a detection error 1`] = `
+"<tr data-index="3" data-filter="example-failed free">
+<td data-sort="example-failed"><a class="account-link" href="/account/acc-failed"><span class="dot tone-ok" aria-hidden="true"></span><span class="account-name">example-failed</span><span class="visually-hidden"> (all ok)</span></a></td>
+<td><span class="pill">Free</span></td>
+<td class="meter-cell" data-sort="30"><span class="meter-value">30%</span><progress class="meter tone-ok" max="100" value="30" aria-label="Hyperdrive queries: 30% of the limit">30%</progress></td>
+<td class="meter-cell" data-sort="24"><span class="meter-value">24%</span><progress class="meter tone-ok" max="100" value="24" aria-label="Workers requests: 24% of the limit">24%</progress></td>
+<td class="meter-cell" data-sort="17"><span class="meter-value">17%</span><progress class="meter tone-ok" max="100" value="17" aria-label="KV reads: 17% of the limit">17%</progress></td>
+<td class="meter-cell" data-sort="35"><span class="meter-value">35%</span><progress class="meter tone-ok" max="100" value="35" aria-label="KV writes: 35% of the limit">35%</progress></td>
+<td class="meter-cell" data-sort="12"><span class="meter-value">12%</span><progress class="meter tone-ok" max="100" value="12" aria-label="KV deletes: 12% of the limit">12%</progress></td>
+<td class="meter-cell" data-sort="4"><span class="meter-value">4%</span><progress class="meter tone-ok" max="100" value="4" aria-label="KV lists: 4% of the limit">4%</progress></td>
+<td data-sort="-1"><span class="muted">no data</span></td>
+<td data-sort="-1"><span class="muted">no zones</span></td>
+<td class="nowrap">9h 28m</td>
+<td><span class="nowrap">14:30 UTC</span></td>
+</tr>"
+`;
+
+exports[`the plan pill and the reset of each account > shows the pill on the meta line of the account page, in the same style as the overview 1`] = `
+"<section class="panel page-head has-aside" aria-labelledby="page-title">
+<h1 id="page-title" class="page-title">example-detected</h1>
+<p class="meta"><span class="meta-item"><span class="dot tone-over" aria-hidden="true"></span>Workers requests at 120%</span><span class="meta-item"><span class="pill">Paid</span></span><span class="meta-item">0 zones</span><span class="meta-item">Resets in 21d 9h</span><span class="meta-item"><span class="muted">Data until 14:30 UTC</span></span></p>
+<details class="range-picker" id="range-picker">
+<summary class="button"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></g></svg><span>Today</span><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></g></svg><span class="visually-hidden">, choose the time range</span></summary>
+<ul class="range-list">
+<li><a class="range-link" href="?tab=usage&#38;range=today" aria-current="true">Today</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=7d">7 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=30d">30 days</a></li>
+<li><a class="range-link" href="?tab=usage&#38;range=90d">90 days</a></li>
+</ul>
+</details>
+<nav class="tabs" aria-label="Account views">
+<a class="tab" href="?tab=usage&#38;range=today" aria-current="page"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 14.5h11"/><rect x="3" y="8" width="2.5" height="4.5" rx=".5"/><rect x="6.75" y="5" width="2.5" height="7.5" rx=".5"/><rect x="10.5" y="2" width="2.5" height="10.5" rx=".5"/></g></svg><span>Usage</span></a>
+<a class="tab" href="?tab=zones"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5 14.5 5 8 8.5 1.5 5Z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></g></svg><span>Zones</span></a>
+<a class="tab" href="?tab=alerts"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 5 1.5 5h-11S4 10 4 6.5ZM6.5 13.5a1.5 1.5 0 0 0 3 0"/></g></svg><span>Alerts</span></a>
+<a class="tab" href="?tab=settings"><svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.25"/><path d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.25 1.25M11.35 11.35l1.25 1.25M3.4 12.6l1.25-1.25M11.35 4.65l1.25-1.25"/></g></svg><span>Settings</span></a>
+</nav>
+</section>"
+`;

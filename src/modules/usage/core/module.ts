@@ -4,7 +4,7 @@
 // Core module: no Node-only API here, so a Worker can run it.
 import { z } from 'zod';
 import type { StoreModule } from '../../../core/store.js';
-import { EXPORT_TABLES, MIGRATIONS } from './store-sql.js';
+import { EXPORT_TABLES, MIGRATIONS, USAGE_IMPORT_FROM } from './store-sql.js';
 
 const sampleRow = z.strictObject({
   id: z.number().int().positive(),
@@ -14,12 +14,16 @@ const sampleRow = z.strictObject({
   sampled_at: z.string(),
   data_until: z.string(),
   used: z.number().int().nonnegative(),
-  limit_value: z.number().int().positive(),
+  /** 0 when no limit applied. */
+  limit_value: z.number().int().nonnegative(),
+  /** A usage version 1 export has no kind; its samples are day samples. */
+  kind: z.enum(['day', 'period']).default('day'),
 });
 
 export const usageModule: StoreModule = {
   name: 'usage',
   migrations: MIGRATIONS,
+  importFrom: USAGE_IMPORT_FROM,
   tables: {
     usage_samples: { columns: EXPORT_TABLES.usage_samples, row: sampleRow },
   },

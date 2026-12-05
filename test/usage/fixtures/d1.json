@@ -1,0 +1,28 @@
+{
+  "data": {
+    "viewer": {
+      "accounts": [
+        {
+          "d1_rows_read_day": [{ "sum": { "rowsRead": 1200000 } }],
+          "d1_rows_read_hour": [
+            { "sum": { "rowsRead": 50000 }, "dimensions": { "datetimeHour": "2026-12-05T10:00:00Z" } },
+            { "sum": { "rowsRead": 240000 }, "dimensions": { "datetimeHour": "2026-12-05T09:00:00Z" } }
+          ],
+          "d1_rows_read_period": [{ "sum": { "rowsRead": 900000000 } }],
+          "d1_rows_written_day": [{ "sum": { "rowsWritten": 30000 } }],
+          "d1_rows_written_hour": [
+            { "sum": { "rowsWritten": 2000 }, "dimensions": { "datetimeHour": "2026-12-05T10:00:00Z" } },
+            { "sum": { "rowsWritten": 6000 }, "dimensions": { "datetimeHour": "2026-12-05T09:00:00Z" } }
+          ],
+          "d1_rows_written_period": [{ "sum": { "rowsWritten": 4000000 } }],
+          "d1_storage_now": [
+            { "max": { "databaseSizeBytes": 3000000000 }, "dimensions": { "datetime": "2026-12-05T10:30:00Z", "databaseId": "00000000-0000-4000-8000-000000000001" } },
+            { "max": { "databaseSizeBytes": 500000000 }, "dimensions": { "datetime": "2026-12-05T10:15:00Z", "databaseId": "00000000-0000-4000-8000-000000000002" } },
+            { "max": { "databaseSizeBytes": 2900000000 }, "dimensions": { "datetime": "2026-12-05T10:00:00Z", "databaseId": "00000000-0000-4000-8000-000000000001" } }
+          ]
+        }
+      ]
+    }
+  },
+  "errors": null
+}

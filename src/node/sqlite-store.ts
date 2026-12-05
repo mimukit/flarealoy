@@ -7,7 +7,7 @@ import { chmodSync, closeSync, existsSync, mkdirSync, openSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { CORE, CORE_MIGRATIONS, CORE_SQL, LEGACY_VERSION_KEY, LEGACY_VERSION_MODULE, versionKey } from '../core/store-sql.js';
+import { CORE, CORE_IMPORT_FROM, CORE_MIGRATIONS, CORE_SQL, LEGACY_VERSION_KEY, LEGACY_VERSION_MODULE, versionKey } from '../core/store-sql.js';
 import { withCore } from '../core/core-module.js';
 import { StoreError, type DatabaseExport, type ExportRow, type StoreModule } from '../core/store.js';
 import { MODULES } from './modules.js';
@@ -159,14 +159,17 @@ export function exportDatabase(db: DatabaseSync, modules: readonly StoreModule[]
 
 /**
  * Loads an export into an empty database in one transaction, keeping ids and timestamps. Each
- * module in the export must be at the version this flarealoy writes. `location` names the
- * database in the not-empty message.
+ * module in the export must be at the version this flarealoy writes, or from its `importFrom` on;
+ * the core may also be at a version from CORE_IMPORT_FROM on. Missing columns take their defaults.
+ * `location` names the database in the not-empty message.
  */
 export function importDatabase(db: DatabaseSync, data: DatabaseExport, location: string, modules: readonly StoreModule[] = MODULES): void {
   immediate(db, () => {
     for (const [name, version] of Object.entries(data.schema_versions)) {
-      const latest = name === CORE ? CORE_MIGRATIONS.length : modules.find((m) => m.name === name)?.migrations.length;
-      if (version !== latest) throw new StoreError(`the export has ${name} schema version ${version}, but this flarealoy writes ${latest ?? 'no such module'}`);
+      const module = modules.find((m) => m.name === name);
+      const latest = name === CORE ? CORE_MIGRATIONS.length : module?.migrations.length;
+      const oldest = name === CORE ? CORE_IMPORT_FROM : (module?.importFrom ?? latest);
+      if (latest === undefined || version < (oldest ?? latest) || version > latest) throw new StoreError(`the export has ${name} schema version ${version}, but this flarealoy writes ${latest ?? 'no such module'}`);
     }
     if (!isEmpty(db, modules)) throw new StoreError(`${location} is not empty; flarealoy import loads into an empty database only`);
     for (const module of withCore(modules)) {

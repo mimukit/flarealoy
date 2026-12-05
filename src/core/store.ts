@@ -27,6 +27,11 @@ export interface StoreTable {
 export interface StoreModule {
   name: string;
   migrations: readonly string[];
+  /**
+   * The oldest schema version of the module that an import loads; default: the latest. An older
+   * export loads only when the newer migrations add columns whose export schema has defaults.
+   */
+  importFrom?: number;
   tables: Readonly<Record<string, StoreTable>>;
 }
 

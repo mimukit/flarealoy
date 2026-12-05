@@ -106,7 +106,7 @@ describe('open and migrate', () => {
     const after = new DatabaseSync(path);
     try {
       for (const table of TABLES) expect(rows(after, table)).toEqual(before[table]);
-      expect(meta(after)).toEqual({ 'schema_version.core': String(CORE_MIGRATIONS.length), 'schema_version.security': '1', 'schema_version.usage': '1' });
+      expect(meta(after)).toEqual({ 'schema_version.core': String(CORE_MIGRATIONS.length), 'schema_version.security': '1', 'schema_version.usage': '2' });
     } finally {
       after.close();
     }
@@ -161,7 +161,7 @@ describe('export and import', () => {
       importDatabase(db, parseExport(FIXTURE, MODULES), 'memory');
       const out = exportDatabase(db);
       expect(Object.keys(out)).toEqual(['flarealoy_export', 'schema_versions', 'tables']);
-      expect(out.schema_versions).toEqual({ core: CORE_MIGRATIONS.length, security: 1, usage: 1 });
+      expect(out.schema_versions).toEqual({ core: CORE_MIGRATIONS.length, security: 1, usage: 2 });
       expect(Object.keys(out.tables)).toEqual(['core_accounts', 'core_zones', ...TABLES, 'usage_samples']);
       expect(out.tables.core_accounts).toEqual([]);
       // A flarewall export has no core zones; the security.diff job adds them on its first run.

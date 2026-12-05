@@ -1,0 +1,33 @@
+{
+  "_note": "durableObjectsPeriodicGroups.sum.duration is already in GB-s. The Cloudflare GraphQL schema (type AccountDurableObjectsPeriodicGroupsSum, read 2026-12-05 from the public schema docs at https://pages.johnspurlock.com/graphql-schema-docs/cloudflare.html) describes it as 'Sum of Duration - GB*s, weighted by the configured Durable Object memory limit'; activeTime is the wall time in microseconds. Cloudflare bills Durable Objects duration at 128 MB, so 1 s of wall time is 0.128 GB-s (https://developers.cloudflare.com/durable-objects/platform/pricing/: 1,000,000 s x 128 MB / 1 GB = 128,000 GB-s). flarealoy reads sum.duration as GB-s with no divisor and rounds the totals to whole GB-s.",
+  "data": {
+    "viewer": {
+      "accounts": [
+        {
+          "do_requests_day": [{ "sum": { "requests": 80000 } }],
+          "do_requests_min": [
+            { "sum": { "requests": 300 }, "dimensions": { "datetimeMinute": "2026-12-05T10:52:00Z" } },
+            { "sum": { "requests": 200 }, "dimensions": { "datetimeMinute": "2026-12-05T10:10:00Z" } },
+            { "sum": { "requests": 900 }, "dimensions": { "datetimeMinute": "2026-12-05T09:40:00Z" } }
+          ],
+          "do_requests_period": [{ "sum": { "requests": 950000 } }],
+          "do_duration_day": [{ "sum": { "duration": 1234.56789 } }],
+          "do_duration_min": [
+            { "sum": { "duration": 10.25 }, "dimensions": { "datetimeMinute": "2026-12-05T10:50:00Z" } },
+            { "sum": { "duration": 5.5 }, "dimensions": { "datetimeMinute": "2026-12-05T10:20:00Z" } },
+            { "sum": { "duration": 3 }, "dimensions": { "datetimeMinute": "2026-12-05T09:40:00Z" } }
+          ],
+          "do_duration_period": [{ "sum": { "duration": 401234.4 } }],
+          "do_rows_read_day": [{ "sum": { "rowsRead": 4000000 } }],
+          "do_rows_read_min": [],
+          "do_rows_read_period": [{ "sum": { "rowsRead": 30000000 } }],
+          "do_rows_written_day": [{ "sum": { "rowsWritten": 95000 } }],
+          "do_rows_written_min": [{ "sum": { "rowsWritten": 50 }, "dimensions": { "datetimeMinute": "2026-12-05T10:50:00Z" } }],
+          "do_rows_written_period": [{ "sum": { "rowsWritten": 2000000 } }],
+          "do_storage_now": [{ "max": { "storedBytes": 4500000000 }, "dimensions": { "datetime": "2026-12-05T10:00:00Z" } }]
+        }
+      ]
+    }
+  },
+  "errors": null
+}

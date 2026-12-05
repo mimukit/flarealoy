@@ -4,7 +4,9 @@
 // current page again with the same renderer as the server (render.js). A 401 means the
 // session ended, so the page reloads to show the PIN screen. A Run now button sends POST /api/run
 // and renders the new overview when the run ends. The filter box and the sortable column headers
-// of the Accounts table work on the rendered rows, and keep their text and order across a re-render. The theme toggle keeps its choice in
+// of the Accounts table work on the rendered rows, and keep their text and order across a re-render. The plan
+// buttons of the Settings tab are disabled in the HTML; this file turns them on, sends
+// POST /api/account-plan on a click and reloads the page. The theme toggle keeps its choice in
 // localStorage. No inline script, style attribute or event handler: the CSP forbids them, so this
 // file sets every style through the CSSOM.
 import { accountRange, accountTab, formatTime, pageTitle, renderPageBody, renderServiceStatus, updatedText } from './render.js';
@@ -135,6 +137,14 @@ function yTop(top, limit) {
   return limit !== null && limit >= top ? top * 1.2 : top * 1.08;
 }
 
+/**
+ * The limit line of the day charts: none for a Workers Paid metric, whose limit is the included
+ * amount of the billing period, not of a day.
+ */
+function dayLimit(metric) {
+  return metric.kind === 'period' ? null : metric.limit;
+}
+
 function toneColor(metric) {
   if (metric.stale) return cssVar('--old');
   return cssVar({ ok: '--ok', warn: '--warn', over: '--over', none: '--none' }[metric.state] ?? '--none');
@@ -145,6 +155,7 @@ function toneColor(metric) {
  * as a dashed line with its label, by hour UTC.
  */
 function todayOptions(metric, width) {
+  const limit = dayLimit(metric);
   const minutes = new Set([0, 1440]);
   for (const series of [metric.today, ...metric.lastDays]) for (const p of series.points) minutes.add(p.minute);
   const xs = [...minutes].sort((a, b) => a - b);
@@ -157,10 +168,10 @@ function todayOptions(metric, width) {
   series.push({ label: 'today', stroke: toneColor(metric), width: 2, spanGaps: true, points: { show: false } });
   let top = 0;
   for (const column of data.slice(1)) for (const v of column) if (v !== null && v > top) top = v;
-  if (metric.limit !== null) {
-    data.push(xs.map(() => metric.limit));
+  if (limit !== null) {
+    data.push(xs.map(() => limit));
     series.push({ label: 'limit', stroke: cssVar('--chart-limit'), width: 1, dash: [4, 4], points: { show: false } });
-    top = Math.max(top, metric.limit);
+    top = Math.max(top, limit);
   }
   return {
     options: {
@@ -169,10 +180,10 @@ function todayOptions(metric, width) {
       legend: { show: false },
       cursor: { show: false },
       padding: [8, 28, 0, 0],
-      scales: { x: { time: false, range: [0, 24] }, y: { range: [0, yTop(top, metric.limit)] } },
+      scales: { x: { time: false, range: [0, 24] }, y: { range: [0, yTop(top, limit)] } },
       axes: axes((_u, splits) => splits.map((h) => `${String(h).padStart(2, '0')}:00 UTC`), () => [0, 6, 12, 18, 24]),
       series,
-      plugins: metric.limit === null ? [] : [limitLabel(metric.limit)],
+      plugins: limit === null ? [] : [limitLabel(limit)],
     },
     data,
   };
@@ -183,6 +194,7 @@ const DAILY_STEP = { 7: 1, 30: 5, 90: 15 };
 
 /** The highest total of each of the last `days` days (today included), with the limit, by UTC day. */
 function dailyOptions(metric, width, days) {
+  const limit = dayLimit(metric);
   const end = Date.parse(`${metric.today.day}T00:00:00Z`) / 1000;
   const start = end - (days - 1) * DAY_S;
   const daily = metric.daily.filter((d) => Date.parse(`${d.day}T00:00:00Z`) / 1000 >= start);
@@ -190,10 +202,10 @@ function dailyOptions(metric, width, days) {
   const data = [xs, daily.map((d) => d.used)];
   const series = [{}, { label: 'highest total', stroke: metric.stale ? cssVar('--old') : cssVar('--chart-history'), width: 2, points: { show: xs.length < 3, size: 5 } }];
   let top = Math.max(0, ...data[1]);
-  if (metric.limit !== null) {
-    data.push(xs.map(() => metric.limit));
+  if (limit !== null) {
+    data.push(xs.map(() => limit));
     series.push({ label: 'limit', stroke: cssVar('--chart-limit'), width: 1, dash: [4, 4], points: { show: false } });
-    top = Math.max(top, metric.limit);
+    top = Math.max(top, limit);
   }
   // Splits count back from today, so today always has a label.
   const step = (DAILY_STEP[days] ?? 15) * DAY_S;
@@ -206,13 +218,13 @@ function dailyOptions(metric, width, days) {
       legend: { show: false },
       cursor: { show: false },
       padding: [8, 22, 0, 0],
-      scales: { x: { time: false, range: [start, end] }, y: { range: [0, yTop(top, metric.limit)] } },
+      scales: { x: { time: false, range: [start, end] }, y: { range: [0, yTop(top, limit)] } },
       axes: axes(
         (_u, values) => values.map((t) => (t === end ? 'today' : new Date(t * 1000).toISOString().slice(5, 10))),
         () => splits,
       ),
       series,
-      plugins: metric.limit === null ? [] : [limitLabel(metric.limit)],
+      plugins: limit === null ? [] : [limitLabel(limit)],
     },
     data,
   };
@@ -266,6 +278,7 @@ function show(next) {
   restoreFilter(selection);
   arrangeTable();
   markRunning();
+  markPlanControl();
   drawCharts();
 }
 
@@ -363,6 +376,44 @@ async function runJob(name) {
   }
 }
 
+/** True while a plan change waits for its answer; the plan buttons stay off until then. */
+let planSending = false;
+
+/** Turns on the plan buttons of the Settings tab, which the HTML has off for a page without scripts. */
+function markPlanControl() {
+  for (const button of document.querySelectorAll('button[data-plan-choice]')) button.disabled = planSending;
+}
+
+/** Sends a plan choice of the Settings tab, then reloads the page to show the new plan. */
+async function setPlan(accountId, choice) {
+  if (planSending) return;
+  planSending = true;
+  markPlanControl();
+  const status = document.getElementById('plan-status');
+  if (status !== null) status.textContent = 'Saving…';
+  try {
+    const res = await fetch('/api/account-plan', {
+      method: 'POST',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ accountId, plan: choice }),
+    });
+    if (res.ok || res.status === 401) {
+      window.location.reload();
+      return;
+    }
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? `HTTP ${res.status}`);
+  } catch (error) {
+    planSending = false;
+    markPlanControl();
+    const text = `The plan did not change: ${error instanceof Error ? error.message : String(error)}`;
+    const current = document.getElementById('plan-status');
+    if (current !== null) current.textContent = text;
+  }
+}
+
 function setStatus(text) {
   const status = document.getElementById('poll-status');
   if (status !== null) status.textContent = text;
@@ -408,6 +459,7 @@ function start() {
     drawCharts();
   });
   overview = readFirstOverview();
+  markPlanControl();
   drawCharts();
   // One listener of each kind on <main>, because each poll replaces the rows and their buttons.
   const main = document.getElementById('page');
@@ -416,6 +468,12 @@ function start() {
     const th = target?.closest('th[data-sort-type]');
     if (th instanceof HTMLTableCellElement && target?.closest('button') !== null) {
       sortBy(th);
+      return;
+    }
+    const planButton = target?.closest('button[data-plan-choice]');
+    if (planButton instanceof HTMLButtonElement) {
+      // The choice in use needs no request.
+      if (!planButton.disabled && planButton.getAttribute('aria-pressed') !== 'true') void setPlan(planButton.getAttribute('data-account-id') ?? '', planButton.getAttribute('data-plan-choice') ?? '');
       return;
     }
     const button = target?.closest('button[data-run-job]');
