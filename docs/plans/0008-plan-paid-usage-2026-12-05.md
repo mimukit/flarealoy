@@ -5,7 +5,7 @@ Grilled: 2026-12-05
 
 The `usage` module measures every account against the Workers Free daily limits, unless the account has `plan = paid` in `core_accounts`. A paid account without overrides gets no checks at all (plan 0005, "Paid accounts"). The plan value is set by hand with `flarealoy account set --plan`, so it goes stale when the owner changes a subscription in the Cloudflare dashboard.
 
-The owner moved the Brainaloy account to Workers Paid, but the stored plan stayed `free`. On the night of 2026-12-04 the `usage.check` job sent a Hyperdrive alert at 44% of the Free limit of 100,000 queries a day, although Workers Paid has no Hyperdrive query limit. On 2026-12-05 the account was set to `paid` by hand, which stopped the false alerts and also stopped all usage tracking for it.
+The owner moved one account to Workers Paid, but the stored plan stayed `free`. On the night of 2026-12-04 the `usage.check` job sent a Hyperdrive alert at 44% of the Free limit of 100,000 queries a day, although Workers Paid has no Hyperdrive query limit. On 2026-12-05 the account was set to `paid` by hand, which stopped the false alerts and also stopped all usage tracking for it.
 
 The usage module also watches only Workers, KV and Hyperdrive. D1, Durable Objects (DO) and Queues have Free daily limits too, and Cloudflare blocks the operation type that passes one.
 
@@ -33,10 +33,10 @@ Limits, from the Cloudflare pricing pages of Workers, D1, Durable Objects and Qu
 Facts checked on the live service on 2026-12-05:
 
 - `GET /accounts/{id}/subscriptions` works with the `flarealoy-read` token after the owner added the Account permission "Billing: Read". Without it, the endpoint answers 403.
-- The Brainaloy account has a subscription with `rate_plan.id = "workers_paid"`, `state = "Paid"`, `frequency = "monthly"`, `current_period_start = 2026-11-23T00:00:00Z` and `current_period_end = 2026-12-23T00:00:00Z`. The other two accounts have only `free` (zone scope), `r2_paid` and `teams_free` subscriptions.
+- The paid account has a subscription with `rate_plan.id = "workers_paid"`, `state = "Paid"`, `frequency = "monthly"`, `current_period_start = 2026-11-23T00:00:00Z` and `current_period_end = 2026-12-23T00:00:00Z`. The other two accounts have only `free` (zone scope), `r2_paid` and `teams_free` subscriptions.
 - The GraphQL settings give `maxDuration` 2,764,800 s (32 days) for `workersInvocationsAdaptive`, `kvOperationsAdaptiveGroups`, `hyperdriveQueriesAdaptiveGroups` and `d1AnalyticsAdaptiveGroups`, so one query covers one billing period. `notOlderThan` is 32 days for Hyperdrive and 90 days for the others. `maxNumberOfFields` is 30 (35 for Workers).
 - These fields answer without errors: `workersInvocationsAdaptive { sum { requests cpuTimeUs } }`, `d1AnalyticsAdaptiveGroups { sum { rowsRead rowsWritten } }` (filter on `datetimeHour`), `d1StorageAdaptiveGroups { max { databaseSizeBytes } }`, `durableObjectsInvocationsAdaptiveGroups { sum { requests } }`, `durableObjectsPeriodicGroups { sum { duration rowsRead rowsWritten } }` (filter on `datetimeMinute`), `durableObjectsStorageGroups { max { storedBytes } }`, `queueMessageOperationsAdaptiveGroups { sum { billableOperations } }`.
-- Usage of the new products today: only Brainaloy uses them (D1 storage 73,728 bytes with no queries in the period, Queues 263 operations since 2026-11-23, no DO usage). Workers since 2026-11-23: 11,286 requests and 872,247,803 µs of CPU time.
+- Usage of the new products today: only the paid account uses them (D1 storage 73,728 bytes with no queries in the period, Queues 263 operations since 2026-11-23, no DO usage). Workers since 2026-11-23: 11,286 requests and 872,247,803 µs of CPU time.
 
 Goal: flarealoy knows by itself which accounts are on Workers Paid, measures each account against the limits of its real plan for every Workers platform product the owner uses, and warns the owner before a free account is blocked or a paid account starts to cost more than the $5 base price.
 
@@ -85,7 +85,7 @@ Recommended: detect the plan in the `usage.check` job on every run, store it on 
 Rejected:
 
 - Only detect the plan and keep "paid means no checks": removes the false alerts but leaves paid accounts with no cost warning.
-- The calendar month for the paid period: the alerts would reset on the wrong day (the Brainaloy period starts on the 23rd). Kept only as the fallback.
+- The calendar month for the paid period: the alerts would reset on the wrong day (the period of the paid account starts on the 23rd). Kept only as the fallback.
 - Read the plan once a day: a plan change takes up to a day to show.
 
 ### Phase 1: Pill and Settings tab mockup
@@ -134,11 +134,11 @@ Done when: the repo's done-gate passes, with route tests for no session (401), a
 - README: the token permission "Billing: Read", the plan source and the detected plan, the paid and new metrics tables with the period, the new CLI forms, the Settings tab, and the rollback SQL. DESIGN.md: the plan pill, the Other column and the Settings tab.
 - Write the QA plan with qakit and run it.
 - Copy `/data/flarealoy.sqlite` on the server, then deploy with Dokploy over SSH.
-Done when: the repo's done-gate passes, `pnpm check:private` passes, `flarealoy account list` on the server shows Brainaloy as `paid auto` with period end 2026-12-23 and the other two as `free auto`, the live overview shows the "Paid" pill and period meters for Brainaloy, and no Free plan alert goes out for Brainaloy during the 24 hours after the deploy.
+Done when: the repo's done-gate passes, `pnpm check:private` passes, `flarealoy account list` on the server shows the paid account as `paid auto` with period end 2026-12-23 and the other two as `free auto`, the live overview shows the "Paid" pill and period meters for the paid account, and no Free plan alert goes out for the paid account during the 24 hours after the deploy.
 
 ## Migration and rollback
 
-Phase 2 adds columns to `core_accounts` in a new core migration. Existing rows get `plan_source = 'auto'`, so the first `usage.check` run after the deploy sets their plan from the subscriptions; Brainaloy stays paid and the other two stay free, which matches their stored values. The export and import add the new columns; an import of an old export without them fills the defaults. Phase 3 adds `usage_samples.kind` in a new usage migration, with `'day'` for every existing row.
+Phase 2 adds columns to `core_accounts` in a new core migration. Existing rows get `plan_source = 'auto'`, so the first `usage.check` run after the deploy sets their plan from the subscriptions; the paid account stays paid and the other two stay free, which matches their stored values. The export and import add the new columns; an import of an old export without them fills the defaults. Phase 3 adds `usage_samples.kind` in a new usage migration, with `'day'` for every existing row.
 
 Rollback: the previous image cannot open a database with a newer schema version. The README gives one SQL step that drops the new columns, deletes the period samples, and sets the core and usage schema versions back, as `USAGE_ROLLBACK_SQL` does today. Phase 7 copies the database file before the deploy, so a failed deploy can also restore the copy.
 
