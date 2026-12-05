@@ -1,6 +1,6 @@
 {
   "name": "flarealoy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Manage and monitor Cloudflare accounts: one security baseline for every zone, and usage alerts.",
   "type": "module",
   "license": "MIT",
