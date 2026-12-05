@@ -67,6 +67,7 @@ Target: zero Free plan alerts for an account with an active `workers_paid` subsc
 | Settings tab | The account page gets a fourth tab, Settings, with the plan control (Auto, Free, Paid), the detected plan ("Cloudflare: Paid") and the detection error, if any. The page header stays read-only. Grill Q6, Q15. |
 | Write route | `POST /api/account-plan` with `{"accountId": "...", "plan": "auto"\|"free"\|"paid"}`, with the checks of `POST /api/run`: a session, the same origin, a JSON body, and valid fields. It writes only `core_accounts`, never Cloudflare. Grill Q9 (default). |
 | UI house rules | From DESIGN.md: the state is never shown by color alone; badges use `-text` on `-bg`; sentence case for buttons, labels and tab names; buttons are 36px (44px on touch); each tab has an icon and a name; tabs are links with `?tab=`; no chart on the overview; a list of items is a table. The pill is neutral (it shows a fact, not a state), so it does not use the state colors. |
+| Approved mockup | The owner approved the Phase 1 mockups on 2026-12-05: `/home/dev/mockups/flarealoy/0008-paid-usage/overview-light.png`, `overview-dark.png`, `settings-light.png` and `settings-dark.png` (outside the repo). Three fixes apply to the build: the Other column shows only the metrics in scope (no R2), the pill has one style on the overview and the account page, and the selected plan option uses the accent color of the active tab with a checkmark, not the green state color. |
 | Tests | Vitest, as today: unit tests in `test/usage/` and `test/core/` with recorded subscription and GraphQL responses (IDs replaced with example values), render snapshot tests for the pill, the Other column and the Settings tab, and route tests for `POST /api/account-plan` beside the existing `/api/run` tests. |
 | Issues | One GitHub issue for the whole plan, filed with issuekit. Grill Q22. |
 | Deploy | Claude deploys with Dokploy over SSH after the QA plan passes, and copies the database file first. Grill Q23. |
@@ -88,12 +89,12 @@ Rejected:
 - The calendar month for the paid period: the alerts would reset on the wrong day (the period of the paid account starts on the 23rd). Kept only as the fallback.
 - Read the plan once a day: a plan change takes up to a day to show.
 
-### Phase 1: Pill and Settings tab mockup
+### Phase 1: Pill and Settings tab mockup (built 2026-12-05)
 Attended: the owner approves the look of the "Paid"/"Free" pill, the overview "Other" column, and the Settings tab with the plan control, in light and dark themes.
 Make the mockups with Codex image generation, outside the repo, one image per variation. Record the approved image path and the date as a Design decisions row.
 Done when: the owner has approved one mockup, and this plan has a Design decisions row with its path and the date.
 
-### Phase 2: Plan detection and storage
+### Phase 2: Plan detection and storage (built 2026-12-05)
 - Add a core migration: `core_accounts.plan_source` (`auto` or `manual`, default `auto`), `detected_plan`, `period_start` and `period_end` (ISO text or null), `plan_checked_at`, and `plan_error` (text or null). Update `ACCOUNTS_TABLE`, `ACCOUNT_SQL`, the export and the import.
 - Add `src/core/plan-detect.ts` (core, no Node API): the parser of a subscriptions response into `{ plan, periodStart, periodEnd }`, with the paid states of the Design decisions.
 - Add the subscriptions read to the usage API port and its Node adapter.
@@ -101,7 +102,7 @@ Done when: the owner has approved one mockup, and this plan has a Design decisio
 - CLI: `account set --plan auto|free|paid` (free or paid sets the source to manual), `account add` defaults to `--plan auto`, and `account list` prints the source, the detected plan, the period end and the detection error.
 Done when: the repo's done-gate passes; tests with recorded responses show that a `workers_paid` subscription in each paid state turns an `auto` free account into paid with the period dates, that `Cancelled` makes it free, that a `manual` account keeps its plan but gets `detected_plan`, and that a 403 keeps the stored plan, sets `plan_error` and sends one error alert; `pnpm test test/core/purity.test.ts` passes.
 
-### Phase 3: Paid limits and period evaluation
+### Phase 3: Paid limits and period evaluation (built 2026-12-05)
 - Give each `MetricRow` a `paid` entry: the included amount for one period and the price per million, or none (Hyperdrive). Add the `workers.cpu` row.
 - `limitsFor` returns the period limits for a paid account and the daily limits for a free account; each limit carries its period start and end.
 - `usageQuery` reads the period total for paid limits; the minute rows still give the rate for the projection.
@@ -110,7 +111,7 @@ Done when: the repo's done-gate passes; tests with recorded responses show that 
 - `usage check` prints paid accounts with their period totals, the included amount, the estimated cost and the period end in the reset column.
 Done when: the repo's done-gate passes; tests cover a paid account under 70%, at 70%, 90% and 100% of an included amount (100% is `critical`), a projection over the included amount with its cost, Hyperdrive with no limit, a paid override, the period boundary and a period longer than 32 days.
 
-### Phase 4: D1, Durable Objects and Queues metrics
+### Phase 4: D1, Durable Objects and Queues metrics (built 2026-12-05)
 - Add the rows `d1.rows_read`, `d1.rows_written`, `d1.storage`, `do.requests`, `do.duration`, `do.rows_read`, `do.rows_written`, `do.storage` and `queues.operations` with their free and paid limits, source pages and checked dates.
 - Extend `MetricRow` with the filter time field, the rate granularity and a `gauge` kind for the storage rows (the newest `max` value, no projection).
 - Split the GraphQL read into one request for each product, and keep one usage error alert for each account when any request fails.
