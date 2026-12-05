@@ -5,6 +5,7 @@ import {
   checkAccountId,
   checkLabel,
   checkPlanChoice,
+  planChoiceChange,
   checkTokenEnv,
   tokenVariable,
   type Account,
@@ -145,6 +146,9 @@ export async function runAccount(argv: string[], env: Record<string, string | un
           return 2;
         }
         act = (accounts) => {
+          // A change from manual to auto also clears the check time (planChoiceChange).
+          const current = accounts.get(accountId);
+          if (plan !== undefined && current !== undefined) Object.assign(change, planChoiceChange(current, plan));
           if (limit !== undefined) change.limits = applyLimitSpecs(accounts.get(accountId)?.limits ?? null, limit);
           const changed = accounts.set(accountId, change);
           io.out(`changed account ${changed.accountId}: ${accountLine(changed)}`);

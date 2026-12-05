@@ -59,7 +59,7 @@ const BYTES_PER_GB = 1_000_000_000;
  * included amount at the price per million, or a gauge (bytes) above it at the GB-month price,
  * which is the cost of one month at this size.
  */
-function overage(metric: MetricRow, total: number): number | null {
+export function overageCost(metric: MetricRow, total: number): number | null {
   if (metric.paid === null) return null;
   const above = Math.max(0, total - metric.paid.included);
   if (metric.paid.pricePerGbMonth !== undefined) return (above / BYTES_PER_GB) * metric.paid.pricePerGbMonth;
@@ -97,8 +97,8 @@ export function evaluate(reading: MetricReading, limit: AccountLimit, dataUntil:
     periodEnd: toTime(reset),
     readFrom: limit.readFrom,
     partial: limit.partial,
-    cost: paid && max !== null ? overage(limit.metric, used) : null,
-    projectedCost: paid && max !== null ? overage(limit.metric, projected) : null,
+    cost: paid && max !== null ? overageCost(limit.metric, used) : null,
+    projectedCost: paid && max !== null ? overageCost(limit.metric, projected) : null,
   };
 }
 

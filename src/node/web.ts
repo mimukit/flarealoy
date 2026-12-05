@@ -1,14 +1,16 @@
 // Node-only: the web monitor that `flarealoy run` starts next to the scheduler. One node:http
-// server with a PIN screen, a global wrong PIN limit, in-memory sessions, and eight routes: the
+// server with a PIN screen, a global wrong PIN limit, in-memory sessions, and nine routes: the
 // pages GET /, GET /account/<accountId> and GET /service, POST /login, POST /logout,
-// GET /api/overview, POST /api/run and GET /assets/<file>. It never
-// writes to Cloudflare: POST /api/run only asks the scheduler to run one of its jobs now. A request that fails gets 500 and one log line; a port that cannot open gets one log
+// GET /api/overview, POST /api/run, POST /api/account-plan and GET /assets/<file>. It never
+// writes to Cloudflare: POST /api/run only asks the scheduler to run one of its jobs now, and
+// POST /api/account-plan writes the plan choice to core_accounts only. A request that fails gets 500 and one log line; a port that cannot open gets one log
 // line and no server, so the jobs run on without the page.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
 import { join } from 'node:path';
+import { AccountError, planChoiceChange, type AccountStore } from '../core/accounts.js';
 import type { JobRun, SchedulerLog } from '../core/scheduler.js';
 
 export const DEFAULT_WEB_PORT = 8080;
@@ -94,6 +96,8 @@ export interface WebServerOptions {
   assetsDir?: string | readonly string[];
   /** The jobs POST /api/run can start. Default: none, so the route answers 404. */
   jobs?: JobRunner;
+  /** The accounts POST /api/account-plan changes. Default: none, so the route answers 404. */
+  accounts?: Pick<AccountStore, 'get' | 'set'>;
 }
 
 export interface WebServer {
@@ -234,7 +238,7 @@ const JSON_TYPE = 'application/json; charset=utf-8';
 const TEXT = 'text/plain; charset=utf-8';
 
 /** The routes and the methods each one takes. A path not listed is a GET-only 404. */
-const ALLOW: Record<string, string> = { '/': 'GET', '/service': 'GET', '/api/overview': 'GET', '/api/run': 'POST', '/login': 'POST', '/logout': 'POST' };
+const ALLOW: Record<string, string> = { '/': 'GET', '/service': 'GET', '/api/overview': 'GET', '/api/run': 'POST', '/api/account-plan': 'POST', '/login': 'POST', '/logout': 'POST' };
 
 const ACCOUNT_PATH = /^\/account\/([^/]+)$/;
 
@@ -316,23 +320,38 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
     send(res, 401, HTML, pinScreen('Wrong PIN.'));
   }
 
+  const jsonAnswer = (res: ServerResponse) => (status: number, value: unknown) => send(res, status, JSON_TYPE, JSON.stringify(value), { 'Cache-Control': 'no-store' });
+
+  /**
+   * The checks of a JSON write route: a session (401), this page as the origin (403), a JSON
+   * content type (415) and a JSON object body (400). Returns the body, or undefined after the
+   * answer. Only a JSON body from this page is taken, so a form on another site cannot write.
+   */
+  async function jsonBody(req: IncomingMessage, res: ServerResponse, at: Date): Promise<Record<string, unknown> | undefined> {
+    const json = jsonAnswer(res);
+    if (!hasSession(req, at.getTime())) return void json(401, { error: 'no session' });
+    if (!sameOrigin(req)) return void json(403, { error: 'the request comes from another site' });
+    if (!(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) return void json(415, { error: 'send a JSON body' });
+    let body: unknown;
+    try {
+      body = JSON.parse(await readBody(req));
+    } catch (error) {
+      if (error instanceof BodyTooLarge) throw error;
+      return void json(400, { error: 'the body is not JSON' });
+    }
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) return void json(400, { error: 'the body is not a JSON object' });
+    return body as Record<string, unknown>;
+  }
+
   /**
    * POST /api/run with {"job": "<name>"}: asks the scheduler to run the job now and answers when
    * the run ends, with {"run": <the recorded run>}. A run that already waits or runs is joined.
-   * Only a JSON body from this page is taken, so a form on another site cannot start a run.
    */
   async function runJob(req: IncomingMessage, res: ServerResponse, at: Date): Promise<void> {
-    const json = (status: number, value: unknown) => send(res, status, JSON_TYPE, JSON.stringify(value), { 'Cache-Control': 'no-store' });
-    if (!hasSession(req, at.getTime())) return json(401, { error: 'no session' });
-    if (!sameOrigin(req)) return json(403, { error: 'the request comes from another site' });
-    if (!(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) return json(415, { error: 'send a JSON body' });
-    let name: unknown;
-    try {
-      name = (JSON.parse(await readBody(req)) as { job?: unknown } | null)?.job;
-    } catch (error) {
-      if (error instanceof BodyTooLarge) throw error;
-      return json(400, { error: 'the body is not JSON' });
-    }
+    const json = jsonAnswer(res);
+    const body = await jsonBody(req, res, at);
+    if (body === undefined) return;
+    const name = body.job;
     if (typeof name !== 'string' || name === '') return json(400, { error: 'the body needs a job name' });
     const runner = options.jobs;
     if (runner === undefined || !runner.jobs().includes(name)) return json(404, { error: `no job ${name}` });
@@ -345,6 +364,34 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
     }
     if (run === undefined) return json(503, { error: 'the service stopped before the run ended' });
     return json(200, { run });
+  }
+
+  /**
+   * POST /api/account-plan with {"accountId": "<id>", "plan": "auto" | "free" | "paid"}: the plan
+   * control of the Settings tab. Free or paid sets the plan by hand (source manual); auto goes back
+   * to detection and keeps the plan until the next usage.check run. It writes core_accounts only,
+   * never Cloudflare, and answers with the account's plan and source.
+   */
+  async function setAccountPlan(req: IncomingMessage, res: ServerResponse, at: Date): Promise<void> {
+    const json = jsonAnswer(res);
+    const body = await jsonBody(req, res, at);
+    if (body === undefined) return;
+    const { accountId, plan } = body;
+    if (typeof accountId !== 'string' || accountId === '') return json(400, { error: 'the body needs an account ID' });
+    if (typeof plan !== 'string') return json(400, { error: 'the body needs a plan: auto, free or paid' });
+    const accounts = options.accounts;
+    const current = accounts?.get(accountId);
+    if (accounts === undefined || current === undefined) return json(404, { error: `no account ${accountId}` });
+    let change;
+    try {
+      change = planChoiceChange(current, plan);
+    } catch (error) {
+      if (error instanceof AccountError) return json(400, { error: error.message });
+      throw error;
+    }
+    const changed = accounts.set(accountId, change);
+    log.out(line(`plan of ${changed.label} (${accountId}): ${changed.planSource === 'auto' ? 'auto' : `${changed.plan} (manual)`}`));
+    return json(200, { accountId, plan: changed.plan, planSource: changed.planSource });
   }
 
   async function asset(res: ServerResponse, name: string): Promise<void> {
@@ -384,6 +431,8 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
         return send(res, 200, JSON_TYPE, JSON.stringify(await overview(at)), { 'Cache-Control': 'no-store' });
       case '/api/run':
         return runJob(req, res, at);
+      case '/api/account-plan':
+        return setAccountPlan(req, res, at);
       case '/login':
         return login(req, res);
       case '/logout': {

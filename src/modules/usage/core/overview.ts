@@ -1,11 +1,15 @@
-// The usage section of the web monitor overview: for each account and metric, today's total
-// against the limit, the age of the data, the time to the 00:00 UTC reset, today's series, the
-// series of the last 7 days, and the highest total of each of the last 90 days. A sample's `used`
-// is the running total of its day, so a day's series is its samples in time order. The Node side
-// (src/node/overview.ts) runs OVERVIEW_SQL and passes the rows in.
+// The usage section of the web monitor overview: for each account and metric, the total against
+// the limit (today's total on Free, the billing period total on Workers Paid, plan 0008), the age
+// of the data, the time to the reset (00:00 UTC on Free, the period end on Paid), the estimated
+// overage cost on Paid, today's series, the series of the last 7 days, and the highest total of
+// each of the last 90 days. A day sample's `used` is the running total of its day, so a day's
+// series is its samples in time order; a paid account keeps its day series for the charts. Each
+// account also carries its plan source, detected plan and period for the Settings tab. The Node
+// side (src/node/overview.ts) runs OVERVIEW_SQL and passes the rows in.
 // Core module: no Node-only API here, so a Worker can run it.
 import { z } from 'zod';
-import { PLANS, type Account } from '../../../core/accounts.js';
+import { PLAN_SOURCES, PLANS, type Account } from '../../../core/accounts.js';
+import { overageCost } from './evaluate.js';
 import { limitsFor, METRICS } from './limits.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,9 +34,18 @@ const daySeries = z.strictObject({ day: z.string(), points: z.array(point) });
 export const usageMetricSchema = z.strictObject({
   metric: z.string(),
   label: z.string(),
-  /** Today's total; 0 when no sample of today exists. */
+  /**
+   * `day`: used, limit and percent count the UTC day (Free). `period`: they count the billing
+   * period (Workers Paid), and the series stay day series.
+   */
+  kind: z.enum(['day', 'period']).default('day'),
+  /** The unit of the numbers, such as `ms` or `GB-s`; `bytes` prints as kB, MB or GB; null for a count. */
+  unit: z.string().nullable().default(null),
+  /** A storage gauge: the newest size, with no projection. */
+  gauge: z.boolean().default(false),
+  /** Today's total (kind day) or the period total (kind period); 0 when no sample of it exists. A gauge: the newest size. */
   used: z.number().int().nonnegative(),
-  /** The limit that applies now; null when the account has none for the metric. */
+  /** The limit that applies now (the included amount on Workers Paid); null when the account has none for the metric. */
   limit: z.number().int().positive().nullable(),
   overridden: z.boolean(),
   /** Math.floor(used * 100 / limit); null with no limit. */
@@ -44,8 +57,10 @@ export const usageMetricSchema = z.strictObject({
   dataUntil: z.string().nullable(),
   /** True when the newest sample is older than 30 minutes, or there is none. */
   stale: z.boolean(),
-  /** Whole seconds to the next 00:00 UTC, rounded up. */
+  /** Whole seconds to the reset, rounded up: the next 00:00 UTC, or the period end on Workers Paid. */
   resetsInSeconds: z.number().int().positive(),
+  /** Workers Paid: the estimated overage cost in USD of `used` above the Cloudflare included amount; null on Free or with no limit. */
+  cost: z.number().nonnegative().nullable().default(null),
   today: daySeries,
   /** The days of the 7 before today that have samples, oldest first. */
   lastDays: z.array(daySeries),
@@ -56,7 +71,21 @@ export const usageMetricSchema = z.strictObject({
 export const usageAccountSchema = z.strictObject({
   accountId: z.string(),
   label: z.string(),
+  /** The effective plan. */
   plan: z.enum(PLANS),
+  /** auto: the plan follows the detected plan; manual: the owner set it. */
+  planSource: z.enum(PLAN_SOURCES).default('auto'),
+  /** The plan of the last detection that worked; null before the first one. */
+  detectedPlan: z.enum(PLANS).nullable().default(null),
+  /** The reason the last detection failed; null after one that worked. */
+  planError: z.string().nullable().default(null),
+  /** The time of the last detection that worked; null before the first one, or since a change to auto. */
+  planCheckedAt: z.string().nullable().default(null),
+  /** The stored Workers Paid billing period; null when none is known. */
+  periodStart: z.string().nullable().default(null),
+  periodEnd: z.string().nullable().default(null),
+  /** When the limits reset: the next 00:00 UTC on Free, the period end on Workers Paid; null in an older document. */
+  resetsAt: z.string().nullable().default(null),
   /** The worst state of its metrics: over > warn > ok > none. */
   state: z.enum(USAGE_STATES),
   metrics: z.array(usageMetricSchema),
@@ -87,9 +116,12 @@ export interface DailyRow {
 }
 
 export interface UsageOverviewInput {
-  accounts: readonly Pick<Account, 'accountId' | 'label' | 'plan' | 'limits'>[];
+  accounts: readonly (Pick<Account, 'accountId' | 'label' | 'plan' | 'limits'> &
+    Partial<Pick<Account, 'planSource' | 'detectedPlan' | 'planError' | 'planCheckedAt' | 'periodStart' | 'periodEnd'>>)[];
   /** OVERVIEW_SQL.latest. */
   latest: readonly SampleRow[];
+  /** OVERVIEW_SQL.latestPeriod; default none. */
+  latestPeriod?: readonly SampleRow[];
   /** OVERVIEW_SQL.recent with `usageOverviewDays(now).recentFrom`. */
   recent: readonly SampleRow[];
   /** OVERVIEW_SQL.daily with `usageOverviewDays(now).dailyFrom`. */
@@ -130,13 +162,17 @@ export function buildUsageSection(input: UsageOverviewInput, now: Date): UsageSe
     rows.filter((row) => row.accountId === accountId && row.metric === metric);
 
   const accounts = input.accounts.map((account): UsageAccountView => {
-    // The day limits only: a paid account's limits cover its billing period, which the day view
-    // does not show (plan 0008 phase 5 adds the period meters).
-    const limits = limitsFor(account, now).filter((l) => l.kind === 'day');
+    // The limits of the account's plan: the day limits on Free, the period limits on Workers Paid.
+    const limits = limitsFor(account, now);
+    const kind = account.plan === 'paid' ? 'period' : 'day';
+    const periodEnd = limits[0]?.periodEnd ?? new Date(midnight + DAY_MS).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const periodDay = (limits[0]?.periodStart ?? today).slice(0, 10);
+    const resetsIn = kind === 'period' ? Math.ceil((Date.parse(periodEnd) - now.getTime()) / 1000) : resetsInSeconds;
     const sampled = new Set(input.latest.filter((row) => row.accountId === account.accountId).map((row) => row.metric));
     const metrics = METRICS.filter((m) => sampled.has(m.id) || limits.some((l) => l.metric.id === m.id)).map((m): UsageMetricView => {
       const limit = limits.find((l) => l.metric.id === m.id);
       const last = of(input.latest, account.accountId, m.id)[0];
+      const lastPeriod = kind === 'period' ? of(input.latestPeriod ?? [], account.accountId, m.id)[0] : undefined;
       const recent = of(input.recent, account.accountId, m.id).filter((row) => row.day >= recentFrom);
       const series = (day: string) => ({
         day,
@@ -144,20 +180,31 @@ export function buildUsageSection(input: UsageOverviewInput, now: Date): UsageSe
           .sort((a, b) => a.minute - b.minute),
       });
       const days = [...new Set(recent.map((row) => row.day))].filter((day) => day < today).sort();
-      const used = last !== undefined && last.day === today ? last.used : 0;
+      const gauge = m.kind === 'gauge';
+      // A period total counts only in the current period; a gauge is the newest size of today.
+      const used =
+        kind === 'period' && !gauge
+          ? lastPeriod !== undefined && lastPeriod.day === periodDay ? lastPeriod.used : 0
+          : last !== undefined && last.day === today ? last.used : 0;
+      // The newest read of the metric, a day or a period sample.
+      const newest = [last, lastPeriod].filter((row) => row !== undefined).sort((a, b) => b.sampledAt.localeCompare(a.sampledAt))[0];
       const max = limit?.limit ?? null;
       return {
         metric: m.id,
         label: m.label,
+        kind,
+        unit: m.unit ?? null,
+        gauge,
         used,
         limit: max,
         overridden: limit?.overridden ?? false,
         percent: max === null ? null : Math.floor((used * 100) / max),
         state: usageState(used, max),
-        sampledAt: last?.sampledAt ?? null,
-        dataUntil: last?.dataUntil ?? null,
-        stale: last === undefined || now.getTime() - Date.parse(last.sampledAt) > STALE_MS,
-        resetsInSeconds,
+        sampledAt: newest?.sampledAt ?? null,
+        dataUntil: newest?.dataUntil ?? null,
+        stale: newest === undefined || now.getTime() - Date.parse(newest.sampledAt) > STALE_MS,
+        resetsInSeconds: resetsIn,
+        cost: kind === 'period' && max !== null ? overageCost(m, used) : null,
         today: series(today),
         lastDays: days.map(series),
         daily: of(input.daily, account.accountId, m.id)
@@ -166,7 +213,20 @@ export function buildUsageSection(input: UsageOverviewInput, now: Date): UsageSe
           .map((row) => ({ day: row.day, used: row.used })),
       };
     });
-    return { accountId: account.accountId, label: account.label, plan: account.plan, state: worst(metrics.map((m) => m.state)), metrics };
+    return {
+      accountId: account.accountId,
+      label: account.label,
+      plan: account.plan,
+      planSource: account.planSource ?? 'auto',
+      detectedPlan: account.detectedPlan ?? null,
+      planError: account.planError ?? null,
+      planCheckedAt: account.planCheckedAt ?? null,
+      periodStart: account.periodStart ?? null,
+      periodEnd: account.periodEnd ?? null,
+      resetsAt: periodEnd,
+      state: worst(metrics.map((m) => m.state)),
+      metrics,
+    };
   });
   return { accounts };
 }

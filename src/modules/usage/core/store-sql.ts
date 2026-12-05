@@ -98,12 +98,17 @@ export interface SampleStore {
 
 /**
  * The queries of the web monitor overview (src/modules/usage/core/overview.ts). Days are
- * YYYY-MM-DD text, so a text compare orders them. Each reads the day samples only.
+ * YYYY-MM-DD text, so a text compare orders them. Each reads the day samples only, except
+ * latestPeriod, which reads the period samples.
  */
 export const OVERVIEW_SQL = {
   /** The newest day sample of each account and metric, of any day. */
   latest: `SELECT s.account_id, s.metric, s.day, s.sampled_at, s.data_until, s.used FROM usage_samples s
 JOIN (SELECT max(id) AS id FROM usage_samples WHERE kind = 'day' GROUP BY account_id, metric) m ON s.id = m.id
+ORDER BY s.account_id, s.metric`,
+  /** The newest period sample of each account and metric (Workers Paid), of any period. */
+  latestPeriod: `SELECT s.account_id, s.metric, s.day, s.sampled_at, s.data_until, s.used FROM usage_samples s
+JOIN (SELECT max(id) AS id FROM usage_samples WHERE kind = 'period' GROUP BY account_id, metric) m ON s.id = m.id
 ORDER BY s.account_id, s.metric`,
   /** Every day sample of the days from `?` on, for the day series. */
   recent: `SELECT account_id, metric, day, sampled_at, data_until, used FROM usage_samples WHERE kind = 'day' AND day >= ?

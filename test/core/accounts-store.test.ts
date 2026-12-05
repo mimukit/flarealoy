@@ -2,6 +2,7 @@
 // the check time and the detection error, in the Node store and in export and import.
 import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AccountError, planChoiceChange } from '../../src/core/accounts.js';
 import { CORE_MIGRATIONS } from '../../src/core/store-sql.js';
 import { parseExport } from '../../src/core/store.js';
 import { accountStore } from '../../src/node/accounts-store.js';
@@ -55,6 +56,24 @@ describe('the plan columns of core_accounts', () => {
     accounts.add({ accountId: A, label: 'Main', plan: 'free', tokenEnv: null });
     expect(accounts.set(A, { plan: 'paid', planSource: 'manual' })).toMatchObject({ plan: 'paid', planSource: 'manual' });
     expect(accounts.set(A, { planSource: 'auto' })).toMatchObject({ plan: 'paid', planSource: 'auto' });
+  });
+
+  // Plan 0008 phase 6: the plan control of the Settings tab and `account set --plan`.
+  it('a plan choice of free or paid sets source manual; auto from manual clears the check time until the next detection', () => {
+    const accounts = accountStore(db);
+    accounts.add({ accountId: A, label: 'Main', plan: 'free', tokenEnv: null });
+    accounts.planDetected(A, PAID, CHECKED);
+    expect(planChoiceChange(accounts.get(A)!, 'free')).toEqual({ plan: 'free', planSource: 'manual' });
+    accounts.set(A, planChoiceChange(accounts.get(A)!, 'free'));
+    expect(accounts.get(A)).toMatchObject({ plan: 'free', planSource: 'manual', detectedPlan: 'paid', planCheckedAt: CHECKED });
+    expect(planChoiceChange(accounts.get(A)!, 'auto')).toEqual({ planSource: 'auto', planCheckedAt: null });
+    accounts.set(A, planChoiceChange(accounts.get(A)!, 'auto'));
+    // The plan stays until the next detection.
+    expect(accounts.get(A)).toMatchObject({ plan: 'free', planSource: 'auto', detectedPlan: 'paid', planCheckedAt: null });
+    // Auto on an auto account changes nothing.
+    accounts.planDetected(A, PAID, CHECKED);
+    expect(planChoiceChange(accounts.get(A)!, 'auto')).toEqual({ planSource: 'auto' });
+    expect(() => planChoiceChange(accounts.get(A)!, 'pro')).toThrow(AccountError);
   });
 
   it('export carries the plan columns, and import loads them back', () => {

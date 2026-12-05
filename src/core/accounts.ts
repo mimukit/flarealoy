@@ -55,6 +55,8 @@ export interface AccountChange {
   tokenEnv?: string | null;
   /** The limit overrides as JSON text; null removes every override. */
   limits?: string | null;
+  /** Null after a change to auto, so the Settings tab says the plan is detected on the next check. */
+  planCheckedAt?: string | null;
 }
 
 /** A wrong account argument or a missing account. The CLI prints the message and exits 2. */
@@ -101,6 +103,17 @@ export function checkPlanChoice(value: string): { plan?: Plan; planSource: PlanS
   if (value === 'auto') return { planSource: 'auto' };
   if (!(PLANS as readonly string[]).includes(value)) throw new AccountError(`the plan is auto, free or paid, got: ${value}`);
   return { plan: value as Plan, planSource: 'manual' };
+}
+
+/**
+ * The change of a plan choice (`account set --plan` and the Settings tab of the web page). A change
+ * from manual to auto clears the check time, so the Settings tab says "Detects on the next check"
+ * until usage.check runs; the plan stays until then. Throws AccountError for a bad value.
+ */
+export function planChoiceChange(current: Pick<Account, 'planSource'>, value: string): AccountChange {
+  const choice = checkPlanChoice(value);
+  if (choice.planSource === 'auto' && current.planSource !== 'auto') return { planSource: 'auto', planCheckedAt: null };
+  return choice;
 }
 
 /**
@@ -167,7 +180,7 @@ export const ACCOUNT_SQL = {
   list: `SELECT ${COLUMNS} FROM core_accounts ORDER BY id`,
   get: `SELECT ${COLUMNS} FROM core_accounts WHERE account_id = ?`,
   insert: `INSERT INTO core_accounts (account_id, label, plan, plan_source, token_env) VALUES (?, ?, ?, ?, ?)`,
-  update: `UPDATE core_accounts SET label = ?, plan = ?, plan_source = ?, limits = ?, token_env = ? WHERE account_id = ?`,
+  update: `UPDATE core_accounts SET label = ?, plan = ?, plan_source = ?, limits = ?, token_env = ?, plan_checked_at = ? WHERE account_id = ?`,
   remove: `DELETE FROM core_accounts WHERE account_id = ?`,
   /** The plan follows the detected one only while the stored source is auto. */
   planDetected: `UPDATE core_accounts SET plan = CASE WHEN plan_source = 'auto' THEN ? ELSE plan END, detected_plan = ?, period_start = ?, period_end = ?, plan_checked_at = ?, plan_error = NULL WHERE account_id = ?`,

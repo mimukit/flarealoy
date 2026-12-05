@@ -15,8 +15,15 @@ import { accountAlerts, accountRowState, OVERVIEW_METRICS, renderAccountPage, re
 const NOW = '2026-12-01T14:32:00.000Z';
 const TEMPLATE = loadPageTemplate();
 
+/** The plan fields of an account view (plan 0008), as overviewSchema fills them by default. */
+const PLAN_FIELDS = { planSource: 'auto', detectedPlan: null, planError: null, planCheckedAt: null, periodStart: null, periodEnd: null, resetsAt: null } as const;
+
 function metric(over: Partial<UsageMetricView> & Pick<UsageMetricView, 'metric' | 'label' | 'used'>): UsageMetricView {
   return {
+    kind: 'day',
+    unit: null,
+    gauge: false,
+    cost: null,
     limit: 100000,
     overridden: false,
     percent: over.limit === null ? null : Math.floor((over.used * 100) / (over.limit ?? 100000)),
@@ -36,7 +43,7 @@ const FULL: Overview = overviewSchema.parse({
   generatedAt: NOW,
   usage: {
     accounts: [
-      { accountId: 'acc-0001', label: 'example-shop', plan: 'free', state: 'ok', metrics: [
+      { ...PLAN_FIELDS, accountId: 'acc-0001', label: 'example-shop', plan: 'free', state: 'ok', metrics: [
           metric({ metric: 'workers.requests', label: 'Workers requests', used: 61200 }),
           metric({ metric: 'kv.writes', label: 'KV writes', used: 0, limit: 1000, percent: 0, sampledAt: null, dataUntil: null, stale: true, today: { day: '2026-12-01', points: [] }, lastDays: [], daily: [] }),
         ],
@@ -259,7 +266,7 @@ describe('overview page', () => {
   it('has the columns of the plan, one per metric with a Free limit in table order', () => {
     expect(OVERVIEW_METRICS.map((c) => c.metric)).toEqual(METRIC_IDS);
     const names = [...(/<thead>([\s\S]*?)<\/thead>/.exec(html)?.[1] ?? '').matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
-    expect(names).toEqual(['Account', 'Plan', 'Hyperdrive', 'Workers', 'KV reads', 'KV writes', 'KV deletes', 'KV lists', 'Security', 'Resets in', 'Data until']);
+    expect(names).toEqual(['Account', 'Plan', 'Hyperdrive', 'Workers', 'KV reads', 'KV writes', 'KV deletes', 'KV lists', 'Other', 'Security', 'Resets in', 'Data until']);
     expect(html.match(/<th scope="col"[^>]*>(<button[^>]*>|<span class="th-label">)<svg class="icon"/g)).toHaveLength(names.length);
   });
 
@@ -299,21 +306,22 @@ describe('overview page', () => {
 
   it('shows "no limit" in muted text for a metric with no limit', () => {
     const row = cells(accountRow(html, 'example-studio'));
-    expect(row[column(html, 'KV reads')]).toContain('<span class="muted">no limit</span>');
+    // A total with no limit and data: the total over "no limit" (plan 0008 phase 5).
+    expect(row[column(html, 'KV reads')]).toBe('<td data-sort="-1"><span class="meter-value">1.2k</span><span class="meter-note muted">no limit</span></td>');
     expect(row[column(html, 'Hyperdrive')]).toContain('<span class="muted">no limit</span>');
     expect(row[column(html, 'Workers')]).toContain('<progress class="meter tone-ok"');
   });
 
   it('shows the plan, the reset countdown and the newest data time of each account', () => {
     const row = cells(accountRow(html, 'example-studio'));
-    expect(row[column(html, 'Plan')]).toBe('<td>Paid</td>');
+    expect(row[column(html, 'Plan')]).toBe('<td><span class="pill">Paid</span></td>');
     expect(row[column(html, 'Resets in')]).toBe('<td class="nowrap">6h 5m</td>');
     expect(row[column(html, 'Data until')]).toBe('<td><span class="nowrap">17:38 UTC</span></td>');
   });
 
   it('links each account to its page with the account ID encoded', () => {
     expect(accountRow(html, 'example-shop')).toContain('<a class="account-link" href="/account/acc-0001">');
-    const odd = renderOverviewPage({ ...EMPTY, usage: { accounts: [{ accountId: 'acc/0001 x', label: 'example-odd', plan: 'paid', state: 'none', metrics: [] }] } });
+    const odd = renderOverviewPage({ ...EMPTY, usage: { accounts: [{ ...PLAN_FIELDS, accountId: 'acc/0001 x', label: 'example-odd', plan: 'paid', state: 'none', metrics: [] }] } });
     expect(odd).toContain('href="/account/acc%2F0001%20x"');
   });
 
@@ -329,7 +337,7 @@ describe('overview page', () => {
   it('has a filter box and sortable headers for the account, the metrics and the security column', () => {
     expect(html).toContain('<input id="accounts-filter" type="search" placeholder="Filter…"');
     expect(html.match(/<th scope="col" data-sort-type="text">/g)).toHaveLength(1);
-    expect(html.match(/<th scope="col" data-sort-type="number">/g)).toHaveLength(7);
+    expect(html.match(/<th scope="col" data-sort-type="number">/g)).toHaveLength(8);
     expect(accountRow(html, 'example-shop')).toContain('data-filter="example-shop free"');
   });
 
@@ -341,7 +349,7 @@ describe('overview page', () => {
   });
 
   it('gives a grey row state when nothing is known, and counts old data as no data', () => {
-    const account: UsageAccountView = { accountId: 'acc-0001', label: 'example-shop', plan: 'free', state: 'over', metrics: [] };
+    const account: UsageAccountView = { ...PLAN_FIELDS, accountId: 'acc-0001', label: 'example-shop', plan: 'free', state: 'over', metrics: [] };
     expect(accountRowState(account, [])).toBe('none');
     expect(accountRowState(account, [zone('example.com', 'acc-0001', 'never checked')])).toBe('none');
     const old = metric({ metric: 'kv.reads', label: 'KV reads', used: 100000, percent: 100, state: 'over', stale: true });
@@ -416,7 +424,7 @@ describe('account page', () => {
 
   it('shows one line with the cause on the Usage tab of an account with no samples', () => {
     const noSample = metric({ metric: 'kv.reads', label: 'KV reads', used: 0, percent: 0, sampledAt: null, dataUntil: null, stale: true, today: { day: '2026-12-01', points: [] }, lastDays: [], daily: [] });
-    const overview: Overview = { ...EMPTY, usage: { accounts: [{ accountId: 'acc-0001', label: 'example-new', plan: 'free', state: 'ok', metrics: [noSample] }, { accountId: 'acc-0002', label: 'example-bare', plan: 'paid', state: 'none', metrics: [] }] } };
+    const overview: Overview = { ...EMPTY, usage: { accounts: [{ ...PLAN_FIELDS, accountId: 'acc-0001', label: 'example-new', plan: 'free', state: 'ok', metrics: [noSample] }, { ...PLAN_FIELDS, accountId: 'acc-0002', label: 'example-bare', plan: 'paid', state: 'none', metrics: [] }] } };
     for (const accountId of ['acc-0001', 'acc-0002']) {
       const html = renderAccountPage(overview, accountId);
       expect(html, accountId).toContain('<p class="empty">No usage data yet: usage.check has not run for this account.</p>');
@@ -640,7 +648,7 @@ describe('page render', () => {
     const evil = '<img src=x onerror=alert(1)>"&\'</script><script>alert(2)</script>';
     const overview: Overview = {
       ...EMPTY,
-      usage: { accounts: [{ accountId: 'acc-0001', label: evil, plan: 'paid', state: 'none', metrics: [] }] },
+      usage: { accounts: [{ ...PLAN_FIELDS, accountId: 'acc-0001', label: evil, plan: 'paid', state: 'none', metrics: [] }] },
       security: { zones: [{ name: evil, zoneId: 'zone-0001', accountId: 'acc-0001', account: evil, state: 'error', changes: null, error: evil, checkedAt: null, url: `https://dash.cloudflare.com/acc-0001/"><b>` }] },
       service: {
         jobs: [{ job: evil, startedAt: NOW, finishedAt: NOW, status: 'error', error: evil }],
@@ -660,7 +668,7 @@ describe('page render', () => {
 
   it('escapes the account label and the account ID on the account page', () => {
     const evil = '<img src=x onerror=alert(1)>"&\'';
-    const overview: Overview = { ...EMPTY, usage: { accounts: [{ accountId: 'acc-0001', label: evil, plan: 'paid', state: 'none', metrics: [] }] } };
+    const overview: Overview = { ...EMPTY, usage: { accounts: [{ ...PLAN_FIELDS, accountId: 'acc-0001', label: evil, plan: 'paid', state: 'none', metrics: [] }] } };
     for (const accountId of ['acc-0001', evil]) {
       const html = renderPage(TEMPLATE, overview, { page: 'account', accountId });
       expect(html.replace(/<script type="application\/json"[\s\S]*?<\/script>/, '')).not.toContain('<img');

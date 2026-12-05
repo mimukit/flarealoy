@@ -40,6 +40,7 @@ export function readOverview(db: DatabaseSync, now: Date, runnable: RunnableJobs
     {
       accounts,
       latest: all(USAGE_OVERVIEW_SQL.latest).map(toSample),
+      latestPeriod: all(USAGE_OVERVIEW_SQL.latestPeriod).map(toSample),
       recent: all(USAGE_OVERVIEW_SQL.recent, days.recentFrom).map(toSample),
       daily: all(USAGE_OVERVIEW_SQL.daily, days.dailyFrom).map((row) => ({
         accountId: row.account_id as string,

@@ -118,14 +118,14 @@ Done when: the repo's done-gate passes; tests cover a paid account under 70%, at
 - Check the DO duration unit and record the conversion to GB-s in a fixture.
 Done when: the repo's done-gate passes; tests with recorded responses cover each new metric on both plans, a storage gauge at 70%, 90% and 100% of 5 GB, the D1 hourly projection and one failed product request; and `flarealoy usage check` on the server prints the new metrics for all three accounts with the correct plan limits.
 
-### Phase 5: Web display
+### Phase 5: Web display (built 2026-12-05)
 - The overview Plan column and the account page header show the plan pill.
 - The overview gets the "Other" column and a "Resets in" value for each account.
 - The meters of a paid account use the included amount; Hyperdrive shows the total with "no limit". The Usage tab has charts for the new metrics; a paid account keeps its day charts and gets the period total with the estimated overage cost when it is above $0.
 - Update the overview zod schema and the render snapshots.
 Done when: the repo's done-gate passes, with render snapshots for a free account, a detected paid account, a manual paid account, an account with a detection error, and an Other column at 0%, 75% and 100%.
 
-### Phase 6: Settings tab and plan route
+### Phase 6: Settings tab and plan route (built 2026-12-05)
 - Add `POST /api/account-plan`: session, same-origin and JSON checks, 404 for an unknown account, 400 for a bad plan, one log line for each change.
 - Add the Settings tab (`?tab=settings`) from the approved mockup: the plan control, "Cloudflare: Paid" (or Free, or "not detected" with the error), and the source. `src/web/app.js` sends the request and reloads the page. Without scripts, the tab shows the values read-only.
 - After a change to Auto, the tab says "Detects on the next check" until `usage.check` runs.
