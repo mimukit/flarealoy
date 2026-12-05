@@ -1,11 +1,15 @@
-// flarealoy usage check|--help: reads today's usage (UTC) of every account, or of one, and prints
-// one table with each metric against its limit. A failed read prints the account and the error on
-// stderr, and the other accounts still print. The usage.check job does the same reads on a schedule.
+// flarealoy usage check|--help: reads the usage of every account, or of one, and prints one table
+// with each metric against its limit: today (UTC) for a free account, the billing period for a
+// paid one, with the estimated overage cost. The plan and the period are the stored ones (the
+// usage.check job detects them). A storage gauge (D1, Durable Objects) prints its newest size with
+// no projection and no reset. A failed read prints the account and the error on stderr, and the
+// other accounts still print; when only some product requests fail, the account prints its other
+// metrics and the failed products on stderr. The usage.check job does the same reads on a schedule.
 import { AccountError, checkAccountId, type Account } from '../../../core/accounts.js';
 import { StoreError } from '../../../core/store.js';
 import { requireRead } from '../../../core/tokens.js';
 import type { Io } from '../../security/cli/run.js';
-import { evaluate, formatDuration } from '../core/evaluate.js';
+import { evaluate, formatAmount, formatCost, formatDuration, formatTimeLeft, type Evaluation } from '../core/evaluate.js';
 import { limitsFor } from '../core/limits.js';
 import type { Fetch } from '../node/api.js';
 
@@ -19,9 +23,15 @@ export interface UsageDeps {
 export const USAGE_USAGE = `Usage: flarealoy usage <command> [options]
 
 Commands:
-  check [<account-id>]  Read today's usage (UTC) of every account, or of one, and print each
-                        metric: used, limit, percent, projected total at 00:00 UTC, and the
-                        time to the reset. A paid account without limit overrides has no limits.
+  check [<account-id>]  Read the usage of every account, or of one, and print each metric: used,
+                        limit, percent, projected total at the reset, and the time to the reset.
+                        A free account counts today (UTC) against the Free daily limits. A paid
+                        account counts its billing period against the included amounts, with the
+                        estimated overage cost now and at the period end. It reads Workers,
+                        KV, Hyperdrive, D1, Durable Objects and Queues, one request for each.
+                        D1 and Durable Objects storage show the newest size against 5 GB, with
+                        no projection; on a paid account, COST is the estimated cost of one
+                        month at that size.
 
 Options:
   -h, --help            Show this help
@@ -34,17 +44,40 @@ Environment:
                         variable an account names with flarealoy account set --token-env`;
 
 const HEADER = ['ACCOUNT', 'METRIC', 'USED', 'LIMIT', 'PERCENT', 'PROJECTED', 'RESETS IN'];
-const NO_LIMITS = 'paid plan, no limits';
+/** The columns a paid account adds: the estimated overage cost now and at the period end. */
+const COST_HEADER = ['COST', 'PROJ. COST'];
 
 const number = (n: number) => n.toLocaleString('en-US');
 
-/**
- * The table text: every cell padded to the widest cell of its column, two spaces apart. A short
- * row (an account without limits) takes no part in the widths of the columns after its first.
- */
+/** The table text: every cell padded to the widest cell of its column, two spaces apart. */
 function table(rows: readonly (readonly string[])[]): string[] {
-  const widths = HEADER.map((_, i) => Math.max(...rows.filter((row) => i === 0 || row.length === HEADER.length).map((row) => row[i]?.length ?? 0)));
+  const widths = rows[0]?.map((_, i) => Math.max(...rows.map((row) => row[i]?.length ?? 0))) ?? [];
   return rows.map((row) => row.map((cell, i) => cell.padEnd(widths[i] ?? 0)).join('  ').trimEnd());
+}
+
+/**
+ * One table row. A free row has the 7 HEADER cells; a paid row adds the 2 cost cells. A gauge has
+ * no projection and no reset, and its cost is the estimated cost of one month at its size.
+ */
+function row(label: string, e: Evaluation): string[] {
+  const amount = (n: number) => formatAmount(e.metric, n);
+  const gauge = e.metric.kind === 'gauge';
+  const limit = e.limit === null ? 'no limit' : amount(e.limit);
+  const percent = e.percent === null ? '-' : `${e.percent}%`;
+  const projected = gauge ? '-' : amount(e.projected);
+  if (e.kind === 'day') return [label, e.metric.label, amount(e.used), limit, percent, projected, gauge ? '-' : formatDuration(e.minutesToReset)];
+  const cost = (usd: number | null) => (usd === null ? '-' : formatCost(usd));
+  return [
+    label,
+    e.metric.label,
+    `${amount(e.used)}${e.partial && !gauge ? ' (partial)' : ''}`,
+    limit,
+    percent,
+    projected,
+    gauge ? '-' : `${formatTimeLeft(e.minutesToReset)} (${e.periodEnd.slice(0, 10)})`,
+    cost(e.cost),
+    gauge ? '-' : cost(e.projectedCost),
+  ];
 }
 
 /** Runs `flarealoy usage <command>` and returns the exit code. */
@@ -114,28 +147,29 @@ async function runCheck(args: string[], env: Record<string, string | undefined>,
   const api = fetchUsageApi(deps.usageFetch);
   const now = (deps.now ?? (() => new Date()))();
   const day = now.toISOString().slice(0, 10);
-  const rows: string[][] = [HEADER];
+  const rows: string[][] = [];
   let failed = false;
   for (const account of accounts) {
-    const limits = limitsFor(account);
-    if (limits.length === 0) {
-      rows.push([account.label, NO_LIMITS]);
-      continue;
-    }
+    const limits = limitsFor(account, now);
+    const period = limits.find((l) => l.kind === 'period')?.readFrom;
     try {
       const token = requireRead(env, account);
-      const reading = await api.read({ accountId: account.accountId, token: token.value, metrics: limits.map((l) => l.metric), day, until: now });
+      const reading = await api.read({ accountId: account.accountId, token: token.value, metrics: limits.map((l) => l.metric), day, until: now, ...(period === undefined ? {} : { period }) });
       for (const limit of limits) {
         const metric = reading.metrics.find((m) => m.metric === limit.metric.id);
-        if (metric === undefined) continue;
-        const e = evaluate(metric, limit, reading.dataUntil);
-        rows.push([account.label, e.metric.label, number(e.used), number(e.limit), `${e.percent}%`, number(e.projected), formatDuration(e.minutesToReset)]);
+        if (metric !== undefined) rows.push(row(account.label, evaluate(metric, limit, reading.dataUntil)));
+      }
+      if (reading.errors !== undefined) {
+        failed = true;
+        io.err(`${account.label} (${account.accountId}): ${reading.errors.join('; ')}`);
       }
     } catch (error) {
       failed = true;
       io.err(`${account.label} (${account.accountId}): ${(error as Error).message ?? String(error)}`);
     }
   }
-  if (rows.length > 1) for (const line of table(rows)) io.out(line);
+  // The cost columns show only when a paid account prints.
+  const header = rows.some((r) => r.length > HEADER.length) ? [...HEADER, ...COST_HEADER] : HEADER;
+  if (rows.length > 0) for (const line of table([header, ...rows])) io.out(line);
   return failed ? 1 : 0;
 }

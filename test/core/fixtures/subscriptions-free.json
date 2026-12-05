@@ -1,0 +1,41 @@
+{
+  "result": [
+    {
+      "id": "00000000000000000000000000000003",
+      "state": "Paid",
+      "price": 0,
+      "currency": "USD",
+      "component_values": [],
+      "zone": { "id": "023e105f4ecef8ad9ca31a8372d0c353", "name": "example.com" },
+      "frequency": "monthly",
+      "rate_plan": { "id": "free", "public_name": "Free Website", "currency": "USD", "scope": "zone", "externally_managed": false },
+      "current_period_end": "2026-12-23T00:00:00Z",
+      "current_period_start": "2026-11-23T00:00:00Z"
+    },
+    {
+      "id": "00000000000000000000000000000004",
+      "state": "Paid",
+      "price": 0,
+      "currency": "USD",
+      "component_values": [],
+      "frequency": "monthly",
+      "rate_plan": { "id": "r2_paid", "public_name": "R2 Paid", "currency": "USD", "scope": "account", "externally_managed": false },
+      "current_period_end": "2026-12-10T00:00:00Z",
+      "current_period_start": "2026-11-10T00:00:00Z"
+    },
+    {
+      "id": "00000000000000000000000000000005",
+      "state": "Paid",
+      "price": 0,
+      "currency": "USD",
+      "component_values": [],
+      "frequency": "monthly",
+      "rate_plan": { "id": "teams_free", "public_name": "Zero Trust Free", "currency": "USD", "scope": "account", "externally_managed": false },
+      "current_period_end": "2026-12-10T00:00:00Z",
+      "current_period_start": "2026-11-10T00:00:00Z"
+    }
+  ],
+  "success": true,
+  "errors": [],
+  "messages": []
+}

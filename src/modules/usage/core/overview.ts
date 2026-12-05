@@ -130,7 +130,9 @@ export function buildUsageSection(input: UsageOverviewInput, now: Date): UsageSe
     rows.filter((row) => row.accountId === accountId && row.metric === metric);
 
   const accounts = input.accounts.map((account): UsageAccountView => {
-    const limits = limitsFor(account);
+    // The day limits only: a paid account's limits cover its billing period, which the day view
+    // does not show (plan 0008 phase 5 adds the period meters).
+    const limits = limitsFor(account, now).filter((l) => l.kind === 'day');
     const sampled = new Set(input.latest.filter((row) => row.accountId === account.accountId).map((row) => row.metric));
     const metrics = METRICS.filter((m) => sampled.has(m.id) || limits.some((l) => l.metric.id === m.id)).map((m): UsageMetricView => {
       const limit = limits.find((l) => l.metric.id === m.id);

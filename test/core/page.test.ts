@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALERT_COUNT, overviewSchema, type Overview } from '../../src/core/overview.js';
 import type { ZoneView } from '../../src/modules/security/core/overview.js';
-import { METRIC_IDS, METRICS } from '../../src/modules/usage/core/limits.js';
+import { METRICS as ALL_METRICS, type MetricRow } from '../../src/modules/usage/core/limits.js';
 import type { UsageAccountView, UsageMetricView } from '../../src/modules/usage/core/overview.js';
 import { loadPageTemplate, renderPage, renderRoute, webAssetDirs } from '../../src/node/page.js';
 import { accountAlerts, accountRowState, OVERVIEW_METRICS, renderAccountPage, renderOverviewPage, renderServicePage, scheduleText, type PageView } from '../../src/web/render.js';
@@ -107,6 +107,14 @@ const FULL: Overview = overviewSchema.parse({
     ],
   },
 });
+
+/**
+ * The six overview columns: the first six rows of the limits table, which have a Free limit. Plan
+ * 0008 phase 3 adds workers.cpu (a paid limit only) and phase 4 the D1, Durable Objects and Queues
+ * rows after them; phase 5 shows those.
+ */
+const METRICS = ALL_METRICS.slice(0, 6).filter((m): m is MetricRow & { freeLimit: number } => m.freeLimit !== null);
+const METRIC_IDS = METRICS.map((m) => m.id);
 
 /** Every metric of METRICS for one account, with the percents of `percents` in table order. */
 function metricsAt(percents: readonly (number | null)[], over: Partial<UsageMetricView> = {}): UsageMetricView[] {
@@ -248,7 +256,7 @@ describe('overview page', () => {
     expect(html.match(/<tr data-index=/g)).toHaveLength(3);
   });
 
-  it('has the columns of the plan, one per metric of METRICS in table order', () => {
+  it('has the columns of the plan, one per metric with a Free limit in table order', () => {
     expect(OVERVIEW_METRICS.map((c) => c.metric)).toEqual(METRIC_IDS);
     const names = [...(/<thead>([\s\S]*?)<\/thead>/.exec(html)?.[1] ?? '').matchAll(/<span>([^<]*)<\/span>/g)].map((m) => m[1]);
     expect(names).toEqual(['Account', 'Plan', 'Hyperdrive', 'Workers', 'KV reads', 'KV writes', 'KV deletes', 'KV lists', 'Security', 'Resets in', 'Data until']);

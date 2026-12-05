@@ -4,7 +4,7 @@
 // positional (`?`).
 // Core module: no Node-only API here, so a Worker can run it.
 import { CORE_ALERTS_MIGRATION } from './alerts-sql.js';
-import { ACCOUNTS_MIGRATION } from './accounts.js';
+import { ACCOUNTS_MIGRATION, ACCOUNTS_PLAN_MIGRATION } from './accounts.js';
 import { JOB_RUNS_MIGRATION } from './job-runs-sql.js';
 import { ZONES_MIGRATION } from './zones.js';
 
@@ -44,7 +44,15 @@ UPDATE meta SET key = 'schema_version.security' WHERE key = 'schema_version';
   JOB_RUNS_MIGRATION,
   // 5: core_zones, filled from the current inventory revisions (src/core/zones.ts, issue #16).
   ZONES_MIGRATION,
+  // 6: the plan source, the detected plan and the period on core_accounts (plan 0008).
+  ACCOUNTS_PLAN_MIGRATION,
 ];
+
+/**
+ * The oldest core schema version an import loads. Migration 6 only adds core_accounts columns
+ * whose export schema has defaults, so a version 5 export loads with them.
+ */
+export const CORE_IMPORT_FROM = 5;
 
 export const CORE_SQL = {
   /** 1 when the meta table exists. */

@@ -1,5 +1,6 @@
 // Phase 3 (#25): the usage section of the web monitor overview, built from usage_samples and
-// core_accounts on an in-memory database with fixture rows.
+// core_accounts on an in-memory database with fixture rows. Plan 0008 phase 4: the D1, Durable
+// Objects and Queues metrics.
 import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { overviewSchema } from '../../src/core/overview.js';
@@ -21,8 +22,8 @@ beforeEach(() => {
 afterEach(() => db.close());
 
 /** One sample of `metric` on `day`, read at `at` (HH:MM) with its data until the same time. */
-function sample(accountId: string, metric: MetricId, day: string, at: string, used: number, limitValue = 100000, sampledDay = day) {
-  sqliteSampleStore(db).add({ accountId, metric, day, sampledAt: `${sampledDay}T${at}:30.000Z`, dataUntil: `${sampledDay}T${at}:00Z`, used, limitValue });
+function sample(accountId: string, metric: MetricId, day: string, at: string, used: number, limitValue = 100000, sampledDay = day, kind: 'day' | 'period' = 'day') {
+  sqliteSampleStore(db).add({ accountId, metric, kind, day, sampledAt: `${sampledDay}T${at}:30.000Z`, dataUntil: `${sampledDay}T${at}:00Z`, used, limitValue });
 }
 
 const usage = () => readOverview(db, NOW).usage;
@@ -44,7 +45,23 @@ describe('the usage section', () => {
     sample(A, 'hyperdrive.queries', '2026-12-01', '09:45', 30500);
     const [account] = usage().accounts;
     expect(account).toMatchObject({ accountId: A, label: 'example-shop', plan: 'free', state: 'ok' });
-    expect(account?.metrics.map((m) => m.metric)).toEqual(['hyperdrive.queries', 'workers.requests', 'kv.reads', 'kv.writes', 'kv.deletes', 'kv.lists']);
+    expect(account?.metrics.map((m) => m.metric)).toEqual([
+      'hyperdrive.queries',
+      'workers.requests',
+      'kv.reads',
+      'kv.writes',
+      'kv.deletes',
+      'kv.lists',
+      'd1.rows_read',
+      'd1.rows_written',
+      'd1.storage',
+      'do.requests',
+      'do.duration',
+      'do.rows_read',
+      'do.rows_written',
+      'do.storage',
+      'queues.operations',
+    ]);
     expect(metricOf(A, 'hyperdrive.queries')).toEqual({
       metric: 'hyperdrive.queries',
       label: 'Hyperdrive queries',
@@ -63,6 +80,19 @@ describe('the usage section', () => {
     });
     // A metric with no sample yet has no data, so it shows as old.
     expect(metricOf(A, 'kv.reads')).toMatchObject({ used: 0, limit: 100000, percent: 0, state: 'ok', dataUntil: null, sampledAt: null, stale: true });
+  });
+
+  it('shows the D1, Durable Objects and Queues metrics of a free account against their Free limits, and the section parses', () => {
+    accountStore(db).add({ accountId: A, label: 'example-shop', plan: 'free', tokenEnv: null });
+    sample(A, 'd1.storage', '2026-12-01', '09:50', 3_500_000_000, 5_000_000_000);
+    sample(A, 'do.duration', '2026-12-01', '09:50', 1_235, 13_000);
+    sample(A, 'queues.operations', '2026-12-01', '09:50', 10_000, 10_000);
+    expect(metricOf(A, 'd1.storage')).toMatchObject({ label: 'D1 storage', used: 3_500_000_000, limit: 5_000_000_000, percent: 70, state: 'warn' });
+    expect(metricOf(A, 'do.duration')).toMatchObject({ used: 1_235, limit: 13_000, percent: 9, state: 'ok' });
+    expect(metricOf(A, 'queues.operations')).toMatchObject({ percent: 100, state: 'over' });
+    expect(usage().accounts[0]?.state).toBe('over');
+    const overview = readOverview(db, NOW);
+    expect(overviewSchema.parse(overview)).toEqual(overview);
   });
 
   it('shows 70% to under 100% as warn, and 100% or more as over, and the account takes its worst state', () => {
@@ -95,12 +125,23 @@ describe('the usage section', () => {
     expect(metricOf(B, 'workers.requests')).toMatchObject({ used: 250000, limit: null, percent: null, state: 'none', overridden: false });
   });
 
-  it('a paid account with an override shows only that metric against it', () => {
+  // Plan 0008 phase 3: a paid override replaces the included amount of the billing period, not a
+  // day limit, so the day view shows no limit. Phase 5 adds the period meters.
+  it('a paid account with an override shows the day total with no day limit', () => {
     accountStore(db).add({ accountId: B, label: 'example-paid', plan: 'paid', tokenEnv: null });
     accountStore(db).set(B, { limits: JSON.stringify({ 'workers.requests': 1000000 }) });
     sample(B, 'workers.requests', '2026-12-01', '09:50', 950000);
     expect(usage().accounts[0]?.metrics.map((m) => m.metric)).toEqual(['workers.requests']);
-    expect(metricOf(B, 'workers.requests')).toMatchObject({ limit: 1000000, overridden: true, percent: 95, state: 'warn' });
+    expect(metricOf(B, 'workers.requests')).toMatchObject({ used: 950000, limit: null, overridden: false, percent: null, state: 'none' });
+  });
+
+  it('reads the day samples only, not the period samples of a paid account', () => {
+    accountStore(db).add({ accountId: B, label: 'example-paid', plan: 'paid', tokenEnv: null });
+    sample(B, 'workers.requests', '2026-12-01', '09:50', 1200, 0);
+    // A period sample, written after the day sample, with the period start in day.
+    sample(B, 'workers.requests', '2026-11-23', '09:50', 7_000_000, 10_000_000, '2026-12-01', 'period');
+    expect(metricOf(B, 'workers.requests')).toMatchObject({ used: 1200, today: { day: '2026-12-01', points: [{ minute: 590, used: 1200 }] }, lastDays: [] });
+    expect(metricOf(B, 'workers.requests')?.daily).toEqual([{ day: '2026-12-01', used: 1200 }]);
   });
 
   it('marks data older than 30 minutes as stale, and data of exactly 30 minutes as fresh', () => {

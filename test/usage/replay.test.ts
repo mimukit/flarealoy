@@ -43,6 +43,8 @@ function reaches(count: number): number {
 
 /** A fake UsageApi on the curve: the newest minute is the read time less the lag, floored to the minute. */
 const curveApi: UsageApi = {
+  // The account has only free subscriptions, so it stays free.
+  readPlan: async () => ({ detection: { plan: 'free', periodStart: null, periodEnd: null } }),
   async read(request: UsageRequest): Promise<UsageReading> {
     const newest = Math.floor((request.until.getTime() - LAG) / MIN) * MIN;
     const used = total(newest);

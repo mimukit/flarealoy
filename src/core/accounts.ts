@@ -1,14 +1,21 @@
 // The core inventory, version 1: the Cloudflare accounts. Each account has its Cloudflare account
 // ID, a label, the plan (free or paid), optional limit overrides as JSON (the usage plan defines
 // their shape), and the variable that holds its read token (null means CLOUDFLARE_API_TOKEN).
+// Plan 0008 adds the plan source (auto: the usage.check job sets the plan from the detected one;
+// manual: the owner sets it), the detected plan, its billing period, and the detection state.
 // The Node adapter (src/node/accounts-store.ts) runs ACCOUNT_SQL on node:sqlite.
 // Core module: no Node-only API here, so a Worker can run it.
 import { z } from 'zod';
+import type { PlanDetection } from './plan-detect.js';
 import type { StoreTable } from './store.js';
 import { READ_TOKEN } from './tokens.js';
 
 export const PLANS = ['free', 'paid'] as const;
 export type Plan = (typeof PLANS)[number];
+
+/** Where the plan comes from: auto follows the detected plan, manual keeps the plan the owner set. */
+export const PLAN_SOURCES = ['auto', 'manual'] as const;
+export type PlanSource = (typeof PLAN_SOURCES)[number];
 
 export interface Account {
   id: number;
@@ -19,12 +26,24 @@ export interface Account {
   limits: string | null;
   /** The variable that holds the read token; null means CLOUDFLARE_API_TOKEN. */
   tokenEnv: string | null;
+  planSource: PlanSource;
+  /** The plan of the last detection that worked; null before the first one. */
+  detectedPlan: Plan | null;
+  /** The billing period of the Workers Paid subscription, as ISO text; null when none is known. */
+  periodStart: string | null;
+  periodEnd: string | null;
+  /** ISO time of the last detection that worked. */
+  planCheckedAt: string | null;
+  /** The reason the last detection failed; null after one that worked. */
+  planError: string | null;
 }
 
 export interface NewAccount {
   accountId: string;
   label: string;
   plan: Plan;
+  /** Default: auto. */
+  planSource?: PlanSource;
   tokenEnv: string | null;
 }
 
@@ -32,6 +51,7 @@ export interface NewAccount {
 export interface AccountChange {
   label?: string;
   plan?: Plan;
+  planSource?: PlanSource;
   tokenEnv?: string | null;
   /** The limit overrides as JSON text; null removes every override. */
   limits?: string | null;
@@ -52,6 +72,10 @@ export interface AccountStore {
   add(account: NewAccount): Account;
   set(accountId: string, change: AccountChange): Account;
   remove(accountId: string): void;
+  /** Stores a detection that worked and clears the error; an auto account also takes its plan. */
+  planDetected(accountId: string, detection: PlanDetection, checkedAt: string): void;
+  /** Stores the reason a detection failed; the plan and the period stay. */
+  planFailed(accountId: string, error: string): void;
 }
 
 const ACCOUNT_ID = /^[0-9a-f]{32}$/;
@@ -69,9 +93,14 @@ export function checkLabel(value: string): string {
   return label;
 }
 
-export function checkPlan(value: string): Plan {
-  if (!(PLANS as readonly string[]).includes(value)) throw new AccountError(`the plan is free or paid, got: ${value}`);
-  return value as Plan;
+/**
+ * The --plan value: auto goes back to detection and keeps the stored plan; free or paid sets the
+ * plan by hand (source manual).
+ */
+export function checkPlanChoice(value: string): { plan?: Plan; planSource: PlanSource } {
+  if (value === 'auto') return { planSource: 'auto' };
+  if (!(PLANS as readonly string[]).includes(value)) throw new AccountError(`the plan is auto, free or paid, got: ${value}`);
+  return { plan: value as Plan, planSource: 'manual' };
 }
 
 /**
@@ -88,9 +117,12 @@ export function tokenVariable(account: Pick<Account, 'tokenEnv'>): string {
   return account.tokenEnv ?? READ_TOKEN;
 }
 
-/** The core_accounts table in the export: its columns in order and the schema of one row. */
+/**
+ * The core_accounts table in the export: its columns in order and the schema of one row. The plan
+ * columns of core migration 6 have defaults, so a row of a core version 5 export loads.
+ */
 export const ACCOUNTS_TABLE: StoreTable = {
-  columns: ['id', 'account_id', 'label', 'plan', 'limits', 'token_env'],
+  columns: ['id', 'account_id', 'label', 'plan', 'limits', 'token_env', 'plan_source', 'detected_plan', 'period_start', 'period_end', 'plan_checked_at', 'plan_error'],
   row: z.strictObject({
     id: z.number().int().positive(),
     account_id: z.string().regex(ACCOUNT_ID),
@@ -98,6 +130,12 @@ export const ACCOUNTS_TABLE: StoreTable = {
     plan: z.enum(PLANS),
     limits: z.string().nullable(),
     token_env: z.string().regex(VARIABLE).nullable(),
+    plan_source: z.enum(PLAN_SOURCES).default('auto'),
+    detected_plan: z.enum(PLANS).nullable().default(null),
+    period_start: z.string().nullable().default(null),
+    period_end: z.string().nullable().default(null),
+    plan_checked_at: z.string().nullable().default(null),
+    plan_error: z.string().nullable().default(null),
   }),
 };
 
@@ -113,10 +151,25 @@ CREATE TABLE core_accounts (
 );
 `;
 
+/** The core migration that adds the plan source, the detected plan and the period (plan 0008). */
+export const ACCOUNTS_PLAN_MIGRATION = `
+ALTER TABLE core_accounts ADD COLUMN plan_source TEXT NOT NULL DEFAULT 'auto' CHECK (plan_source IN ('auto', 'manual'));
+ALTER TABLE core_accounts ADD COLUMN detected_plan TEXT CHECK (detected_plan IS NULL OR detected_plan IN ('free', 'paid'));
+ALTER TABLE core_accounts ADD COLUMN period_start TEXT;
+ALTER TABLE core_accounts ADD COLUMN period_end TEXT;
+ALTER TABLE core_accounts ADD COLUMN plan_checked_at TEXT;
+ALTER TABLE core_accounts ADD COLUMN plan_error TEXT;
+`;
+
+const COLUMNS = 'id, account_id, label, plan, limits, token_env, plan_source, detected_plan, period_start, period_end, plan_checked_at, plan_error';
+
 export const ACCOUNT_SQL = {
-  list: `SELECT id, account_id, label, plan, limits, token_env FROM core_accounts ORDER BY id`,
-  get: `SELECT id, account_id, label, plan, limits, token_env FROM core_accounts WHERE account_id = ?`,
-  insert: `INSERT INTO core_accounts (account_id, label, plan, token_env) VALUES (?, ?, ?, ?)`,
-  update: `UPDATE core_accounts SET label = ?, plan = ?, limits = ?, token_env = ? WHERE account_id = ?`,
+  list: `SELECT ${COLUMNS} FROM core_accounts ORDER BY id`,
+  get: `SELECT ${COLUMNS} FROM core_accounts WHERE account_id = ?`,
+  insert: `INSERT INTO core_accounts (account_id, label, plan, plan_source, token_env) VALUES (?, ?, ?, ?, ?)`,
+  update: `UPDATE core_accounts SET label = ?, plan = ?, plan_source = ?, limits = ?, token_env = ? WHERE account_id = ?`,
   remove: `DELETE FROM core_accounts WHERE account_id = ?`,
+  /** The plan follows the detected one only while the stored source is auto. */
+  planDetected: `UPDATE core_accounts SET plan = CASE WHEN plan_source = 'auto' THEN ? ELSE plan END, detected_plan = ?, period_start = ?, period_end = ?, plan_checked_at = ?, plan_error = NULL WHERE account_id = ?`,
+  planFailed: `UPDATE core_accounts SET plan_error = ? WHERE account_id = ?`,
 } as const;
